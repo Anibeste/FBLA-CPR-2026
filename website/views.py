@@ -13,6 +13,8 @@ Routes:
 """
 
 import os, uuid
+from groq import Groq
+from flask import Response
 from datetime import datetime, date
 from flask import (Blueprint, current_app, render_template, request,
                    redirect, url_for, flash, jsonify)
@@ -191,6 +193,52 @@ def delete_review(review_id):
     db.session.commit()
     flash("Review removed.", category="success")
     return redirect(url_for("views.business_detail", biz_id=biz_id))
+
+
+@views.route("/api/ai_chat", methods=["POST"])
+def ai_chat():
+    """Proxy an AI prompt to the configured GROQ endpoint and stream back text.
+
+    Expects JSON: {"prompt": "..."}
+    Environment variables required: GROQ_API_KEY and GROQ_API_URL
+    """
+    data = request.get_json(silent=True) or {}
+    prompt = (data.get("prompt") or "").strip()
+    if not prompt:
+        return jsonify({"error": "prompt is required"}), 400
+
+    GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+    GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+    if not GROQ_API_KEY:
+        return jsonify({"error": "GROQ provider not configured"}), 500
+
+    client = Groq(api_key=GROQ_API_KEY)
+    # System prompt injected at the head of every request to give the model
+    # app-specific context about BizBoost. Keep this concise and high-level.
+    system_prompt = (
+        "You are the BizBoost Q&A assistant. BizBoost is a local-business discovery "
+        "site where users can search businesses, read and leave reviews, save favorites, "
+        "and business owners can manage listings and add deals. Answer user questions "
+        "helpfully and concisely (2-5 sentences by default). When giving instructions, "
+        "mention relevant site pages (for example: home, /profile, business detail pages), "
+        "and do not reveal internal server details, API keys, or private user data."
+    )
+
+    try:
+        chat_completion = client.chat.completions.create(
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": prompt},
+            ],
+            model=GROQ_MODEL,
+            max_tokens=512,
+        )
+        reply = chat_completion.choices[0].message.content
+    except Exception as e:
+        print(f"[ai_chat] groq error: {e}")
+        return jsonify({"error": "upstream error", "details": str(e)}), 502
+
+    return Response(reply, mimetype="text/plain; charset=utf-8")
 
 
 # ─── Profile ────────────────────────────────────────────────────────────────

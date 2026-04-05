@@ -1,26 +1,85 @@
-{% extends "base.html" %}
-{% block title %}BizBoost — Discover Local Businesses{% endblock %}
-
-{% block content %}
+{% extends "base.html" %} {% block title %}BizBoost — Discover Local
+Businesses{% endblock %} {% block content %}
 <section class="hero">
   <div class="hero-content">
-    <h1>Find <em>amazing</em> local businesses<br>near you.</h1>
-    <p class="hero-sub">Search, review, and support the businesses that make your community great.</p>
+    <h1>Find <em>amazing</em> local businesses<br />near you.</h1>
+    <p class="hero-sub">
+      Search, review, and support the businesses that make your community great.
+    </p>
     <form class="hero-search" action="/" method="GET">
       <div class="search-row">
-        <input type="text" name="q" value="{{ q }}" placeholder="🔍  Search businesses, food, services…" aria-label="Search businesses" autocomplete="off">
+        <input
+          type="text"
+          name="q"
+          value="{{ q }}"
+          placeholder="🔍  Search businesses, food, services…"
+          aria-label="Search businesses"
+          autocomplete="off"
+        />
         <select name="category" aria-label="Category filter">
           <option value="">All Categories</option>
           {% for cat in categories %}
-            <option value="{{ cat }}" {% if category == cat %}selected{% endif %}>{{ cat }}</option>
+          <option
+            value="{{ cat }}"
+            {%
+            if
+            category=="cat"
+            %}selected{%
+            endif
+            %}
+          >
+            {{ cat }}
+          </option>
           {% endfor %}
         </select>
         <select name="sort" aria-label="Sort order">
-          <option value="newest"      {% if sort == 'newest'      %}selected{% endif %}>Newest</option>
-          <option value="rating_high" {% if sort == 'rating_high' %}selected{% endif %}>⭐ Highest Rated</option>
-          <option value="rating_low"  {% if sort == 'rating_low'  %}selected{% endif %}>Rating: Low→High</option>
-          <option value="name_az"     {% if sort == 'name_az'     %}selected{% endif %}>A → Z</option>
-          <option value="name_za"     {% if sort == 'name_za'     %}selected{% endif %}>Z → A</option>
+          <option value="newest" {% if sort=="newest" %}selected{% endif %}>
+            Newest
+          </option>
+          <option
+            value="rating_high"
+            {%
+            if
+            sort=="rating_high"
+            %}selected{%
+            endif
+            %}
+          >
+            ⭐ Highest Rated
+          </option>
+          <option
+            value="rating_low"
+            {%
+            if
+            sort=="rating_low"
+            %}selected{%
+            endif
+            %}
+          >
+            Rating: Low→High
+          </option>
+          <option
+            value="name_az"
+            {%
+            if
+            sort=="name_az"
+            %}selected{%
+            endif
+            %}
+          >
+            A → Z
+          </option>
+          <option
+            value="name_za"
+            {%
+            if
+            sort=="name_za"
+            %}selected{%
+            endif
+            %}
+          >
+            Z → A
+          </option>
         </select>
         <button type="submit" class="btn-primary">Search</button>
       </div>
@@ -30,7 +89,8 @@
     <div class="blob blob1"></div>
     <div class="blob blob2"></div>
     <div class="hero-icons">
-      <span>🍕</span><span>✂️</span><span>🛍️</span><span>💪</span><span>📚</span>
+      <span>🍕</span><span>✂️</span><span>🛍️</span><span>💪</span
+      ><span>📚</span>
     </div>
   </div>
 </section>
@@ -38,66 +98,94 @@
 <section class="listings-section">
   <div class="listings-header">
     <h2>
-      {% if q or category %}
-        Results{% if q %} for "<strong>{{ q }}</strong>"{% endif %}{% if category %} in <strong>{{ category }}</strong>{% endif %}
-      {% else %}
-        All Businesses
-      {% endif %}
+      {% if q or category %} Results{% if q %} for "<strong>{{ q }}</strong>"{%
+      endif %}{% if category %} in <strong>{{ category }}</strong>{% endif %} {%
+      else %} All Businesses {% endif %}
       <span class="count-badge">{{ businesses|length }}</span>
     </h2>
     {% if q or category %}
-      <a href="/" class="btn-ghost">Clear filters ✕</a>
+    <a href="/" class="btn-ghost">Clear filters ✕</a>
     {% endif %}
   </div>
 
   {% if businesses %}
-    <div class="biz-grid">
-      {% for biz in businesses %}
-        <article class="biz-card">
-          <a href="{{ url_for('views.business_detail', biz_id=biz.id) }}" class="biz-card-link">
-            <div class="biz-card-img">
-              {% if biz.logo_url %}
-                <img src="{{ url_for('static', filename='uploads/' + biz.logo_url) }}" alt="{{ biz.name }} logo">
-              {% else %}
-                <div class="biz-card-placeholder">
-                  {% set emoji_map = {'Food & Drink': '🍽️', 'Retail': '🛍️', 'Services': '🔧', 'Health & Beauty': '💆', 'Entertainment': '🎉', 'Education': '📚', 'Home & Garden': '🌱'} %}
-                  {{ emoji_map.get(biz.category, '🏪') }}
-                </div>
-              {% endif %}
-              <span class="category-badge">{{ biz.category }}</span>
-            </div>
-            <div class="biz-card-body">
-              <h3>{{ biz.name }}</h3>
-              <div class="stars-row">
-                {% set avg = biz.avg_rating %}
-                {% for i in range(1, 6) %}
-                  <span class="star {% if i <= avg %}star-filled{% elif i - 0.5 <= avg %}star-half{% endif %}">★</span>
-                {% endfor %}
-                <span class="rating-text">{{ avg }} ({{ biz.review_count }})</span>
-              </div>
-              <p class="biz-desc">{{ (biz.description or 'No description yet.')[:90] }}{% if biz.description and biz.description|length > 90 %}…{% endif %}</p>
-              {% if biz.address %}<p class="biz-addr">📍 {{ biz.address }}</p>{% endif %}
-            </div>
-          </a>
-          <div class="biz-card-footer">
-            {% if user.is_authenticated %}
-              <form action="{{ url_for('views.toggle_favorite', biz_id=biz.id) }}" method="POST" class="fav-form">
-                <button type="submit" class="btn-fav {% if biz.id in fav_ids %}favorited{% endif %}" title="{% if biz.id in fav_ids %}Remove from favorites{% else %}Save to favorites{% endif %}">
-                  {% if biz.id in fav_ids %}❤️{% else %}🤍{% endif %} Save
-                </button>
-              </form>
-            {% endif %}
-            <a href="{{ url_for('views.business_detail', biz_id=biz.id) }}" class="btn-secondary">View →</a>
+  <div class="biz-grid">
+    {% for biz in businesses %}
+    <article class="biz-card">
+      <a
+        href="{{ url_for('views.business_detail', biz_id=biz.id) }}"
+        class="biz-card-link"
+      >
+        <div class="biz-card-img">
+          {% if biz.logo_url %}
+          <img
+            src="{{ url_for('static', filename='uploads/' + biz.logo_url) }}"
+            alt="{{ biz.name }} logo"
+          />
+          {% else %}
+          <div class="biz-card-placeholder">
+            {% set emoji_map = {'Food & Drink': '🍽️', 'Retail': '🛍️',
+            'Services': '🔧', 'Health & Beauty': '💆', 'Entertainment': '🎉',
+            'Education': '📚', 'Home & Garden': '🌱'} %} {{
+            emoji_map.get(biz.category, '🏪') }}
           </div>
-        </article>
-      {% endfor %}
-    </div>
+          {% endif %}
+          <span class="category-badge">{{ biz.category }}</span>
+        </div>
+        <div class="biz-card-body">
+          <h3>{{ biz.name }}</h3>
+          <div class="stars-row">
+            {% set avg = biz.avg_rating %} {% for i in range(1, 6) %}
+            <span
+              class="star {% if i <= avg %}star-filled{% elif i - 0.5 <= avg %}star-half{% endif %}"
+              >★</span
+            >
+            {% endfor %}
+            <span class="rating-text">{{ avg }} ({{ biz.review_count }})</span>
+          </div>
+          <p class="biz-desc">
+            {{ (biz.description or 'No description yet.')[:90] }}{% if
+            biz.description and biz.description|length > 90 %}…{% endif %}
+          </p>
+          {% if biz.address %}
+          <p class="biz-addr">📍 {{ biz.address }}</p>
+          {% endif %}
+        </div>
+      </a>
+      <div class="biz-card-footer">
+        {% if user.is_authenticated %}
+        <form
+          action="{{ url_for('views.toggle_favorite', biz_id=biz.id) }}"
+          method="POST"
+          class="fav-form"
+        >
+          <button
+            type="submit"
+            class="btn-fav {% if biz.id in fav_ids %}favorited{% endif %}"
+            title="{% if biz.id in fav_ids %}Remove from favorites{% else %}Save to favorites{% endif %}"
+          >
+            {% if biz.id in fav_ids %}❤️{% else %}🤍{% endif %} Save
+          </button>
+        </form>
+        {% endif %}
+        <a
+          href="{{ url_for('views.business_detail', biz_id=biz.id) }}"
+          class="btn-secondary"
+          >View →</a
+        >
+      </div>
+    </article>
+    {% endfor %}
+  </div>
   {% else %}
-    <div class="empty-state">
-      <div class="empty-icon">🔍</div>
-      <h3>No businesses found</h3>
-      <p>Try adjusting your search or <a href="/">view all businesses</a>.</p>
-    </div>
+  <div class="empty-state">
+    <div class="empty-icon">🔍</div>
+    <h3>No businesses found</h3>
+    <p>Try adjusting your search or <a href="/">view all businesses</a>.</p>
+  </div>
   {% endif %}
 </section>
+<!-- AI Q&A widget (home-only): placeholder root and client script -->
+<div id="ai-widget-root"></div>
+<script src="{{ url_for('static', filename='js/widget.js') }}"></script>
 {% endblock %}
