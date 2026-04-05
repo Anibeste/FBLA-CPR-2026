@@ -1,0 +1,30 @@
+# Virtual Environment
+.venv/
+env/
+venv/
+ENV/
+
+# Python Bytecode (the __pycache__ folders)
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# SQLite Database (the instance folder)
+instance/
+*.db
+
+# User Uploads
+# We usually ignore the contents of uploads, but keep the folder
+website/static/uploads/*
+# Optional: If you want to keep the folder on GitHub but keep it empty:
+!website/static/uploads/.gitkeep
+
+# macOS specific files
+.DS_Store
+
+# Secret keys / Environment variables
+.env
+
+# IDE specific files
+.vscode/

@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel — BizBoost{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+  <div class="admin-hero">
+    <h1>⚙️ Admin Dashboard</h1>
+    <p>Moderate businesses, manage users, and keep BizBoost trustworthy.</p>
+  </div>
+
+  <!-- ── Stats Bar ── -->
+  <div class="admin-stats">
+    <div class="admin-stat">
+      <span class="admin-stat-num">{{ pending_biz|length }}</span>
+      <span>Pending Businesses</span>
+    </div>
+    <div class="admin-stat">
+      <span class="admin-stat-num">{{ all_users|length }}</span>
+      <span>Total Users</span>
+    </div>
+    <div class="admin-stat">
+      <span class="admin-stat-num">{{ flagged_reviews|length }}</span>
+      <span>Recent Reviews</span>
+    </div>
+  </div>
+
+  <!-- ── Pending Business Verifications ── -->
+  <section class="admin-section">
+    <h2>🏪 Pending Business Verifications</h2>
+    {% if pending_biz %}
+      <div class="admin-cards">
+        {% for biz in pending_biz %}
+          <div class="admin-card">
+            <div class="admin-card-header">
+              {% if biz.logo_url %}
+                <img src="{{ url_for('static', filename='uploads/' + biz.logo_url) }}" alt="{{ biz.name }}" class="admin-logo">
+              {% else %}
+                <div class="admin-logo-placeholder">🏪</div>
+              {% endif %}
+              <div>
+                <h3>{{ biz.name }}</h3>
+                <span class="category-badge">{{ biz.category }}</span>
+              </div>
+            </div>
+            <table class="info-table compact">
+              <tr><th>Owner</th><td>{{ biz.owner.first_name }} {{ biz.owner.last_name }}</td></tr>
+              <tr><th>Email</th><td>{{ biz.owner.email }}</td></tr>
+              <tr><th>Registered</th><td>{{ biz.created_at.strftime('%b %d, %Y') }}</td></tr>
+              {% if biz.description %}<tr><th>Description</th><td>{{ biz.description[:150] }}</td></tr>{% endif %}
+              {% if biz.address %}<tr><th>Address</th><td>{{ biz.address }}</td></tr>{% endif %}
+            </table>
+            <div class="admin-actions">
+              <form action="{{ url_for('views.approve_biz', biz_id=biz.id) }}" method="POST">
+                <button type="submit" class="btn-approve">✅ Approve</button>
+              </form>
+              <form action="{{ url_for('views.reject_biz', biz_id=biz.id) }}" method="POST">
+                <button type="submit" class="btn-reject" onclick="return confirm('Reject {{ biz.name }}?')">❌ Reject</button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state small">
+        <p>✅ No businesses awaiting verification.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- ── User Management ── -->
+  <section class="admin-section">
+    <h2>👥 User Management</h2>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Type</th>
+            <th>Joined</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in all_users %}
+            <tr class="{% if not u.is_active_acct %}row-inactive{% endif %}">
+              <td>{{ u.first_name }} {{ u.last_name }}{% if u.is_admin %} <span class="badge-admin">ADMIN</span>{% endif %}</td>
+              <td>{{ u.email }}</td>
+              <td><span class="account-type-badge {{ u.account_type }}">{{ u.account_type }}</span></td>
+              <td>{{ u.joined_at.strftime('%b %d, %Y') }}</td>
+              <td>
+                {% if u.is_active_acct %}
+                  <span class="status-dot active">Active</span>
+                {% else %}
+                  <span class="status-dot inactive">Suspended</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if not u.is_admin %}
+                  <form action="{{ url_for('views.toggle_user', uid=u.id) }}" method="POST">
+                    <button type="submit" class="{% if u.is_active_acct %}btn-ghost-danger small{% else %}btn-approve-small{% endif %}">
+                      {% if u.is_active_acct %}Suspend{% else %}Restore{% endif %}
+                    </button>
+                  </form>
+                {% else %}
+                  <span class="muted">—</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ── Recent Reviews ── -->
+  <section class="admin-section">
+    <h2>💬 Recent Reviews (Moderation)</h2>
+    {% if flagged_reviews %}
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr><th>Business</th><th>Reviewer</th><th>Rating</th><th>Review</th><th>Date</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            {% for review in flagged_reviews %}
+              <tr>
+                <td><a href="{{ url_for('views.business_detail', biz_id=review.business_id) }}">{{ review.business.name }}</a></td>
+                <td>{{ review.author.first_name }} {{ review.author.last_name }}</td>
+                <td>
+                  <div class="stars-row small">
+                    {% for i in range(1, 6) %}
+                      <span class="star {% if i <= review.rating %}star-filled{% endif %}">★</span>
+                    {% endfor %}
+                  </div>
+                </td>
+                <td>{{ (review.body or '—')[:80] }}{% if review.body and review.body|length > 80 %}…{% endif %}</td>
+                <td>{{ review.created_at.strftime('%b %d') }}</td>
+                <td>
+                  <form action="{{ url_for('views.admin_delete_review', review_id=review.id) }}" method="POST">
+                    <button type="submit" class="btn-ghost-danger small" onclick="return confirm('Remove this review?')">Remove</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">No reviews to display.</p>
+    {% endif %}
+  </section>
+
+</div>
+{% endblock %}

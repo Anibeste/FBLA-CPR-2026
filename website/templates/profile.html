@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}My Profile — BizBoost{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+
+  <!-- ── Header ── -->
+  <div class="profile-header">
+    <div class="profile-avatar">
+      {{ user.first_name[0] }}{{ user.last_name[0] }}
+    </div>
+    <div class="profile-info">
+      <h1>{{ user.first_name }} {{ user.last_name }}</h1>
+      <span class="account-type-badge {{ user.account_type }}">
+        {% if user.account_type == 'business' %}🏪 Business{% else %}👤 Customer{% endif %}
+      </span>
+      {% if user.is_verified %}
+        <span class="verified-badge">✅ Verified</span>
+      {% endif %}
+      <p class="muted">{{ user.email }}</p>
+    </div>
+  </div>
+
+  <!-- ══════════ BUSINESS OWNER VIEW ══════════ -->
+  {% if user.account_type == 'business' %}
+    {% if user.business %}
+      {% set biz = user.business %}
+      <div class="profile-body">
+
+        <!-- Business status banner -->
+        {% if biz.status == 'pending' %}
+          <div class="status-banner pending">
+            ⏳ Your business listing is <strong>pending admin review</strong>. It will appear publicly once approved.
+          </div>
+        {% elif biz.status == 'rejected' %}
+          <div class="status-banner rejected">
+            ❌ Your business listing was <strong>not approved</strong>. Please contact support or update your listing and resubmit.
+          </div>
+        {% else %}
+          <div class="status-banner approved">
+            ✅ Your business is <strong>live and visible</strong> to customers!
+            <a href="{{ url_for('views.business_detail', biz_id=biz.id) }}">View public page →</a>
+          </div>
+        {% endif %}
+
+        <div class="profile-two-col">
+          <!-- Listing Info -->
+          <section class="card">
+            <div class="card-header-row">
+              <h2>📋 Your Listing</h2>
+              <a href="{{ url_for('views.edit_business') }}" class="btn-secondary">Edit</a>
+            </div>
+            <table class="info-table">
+              <tr><th>Business Name</th><td>{{ biz.name }}</td></tr>
+              <tr><th>Category</th><td>{{ biz.category }}</td></tr>
+              <tr><th>Description</th><td>{{ biz.description or '—' }}</td></tr>
+              <tr><th>Address</th><td>{{ biz.address or '—' }}</td></tr>
+              <tr><th>Phone</th><td>{{ biz.phone or '—' }}</td></tr>
+              <tr><th>Website</th><td>{{ biz.website or '—' }}</td></tr>
+              <tr><th>Tags</th><td>{{ biz.tags or '—' }}</td></tr>
+            </table>
+          </section>
+
+          <!-- Stats -->
+          <section class="card stats-card">
+            <h2>📊 Stats</h2>
+            <div class="stat-grid">
+              <div class="stat-box">
+                <div class="stat-num">{{ biz.avg_rating }}</div>
+                <div class="stat-label">Avg Rating</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-num">{{ biz.review_count }}</div>
+                <div class="stat-label">Reviews</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-num">{{ biz.favorites|length }}</div>
+                <div class="stat-label">Saves</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-num">{{ biz.deals|length }}</div>
+                <div class="stat-label">Active Deals</div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Add Deal -->
+        <section class="card">
+          <h2>🏷️ Manage Deals</h2>
+          <form action="{{ url_for('views.add_deal') }}" method="POST" class="deal-form-inline">
+            <input type="text" name="title" placeholder="Deal title *" required>
+            <input type="text" name="description" placeholder="Short description">
+            <input type="text" name="code" placeholder="Coupon code">
+            <input type="date" name="expires_at">
+            <button type="submit" class="btn-primary">+ Add Deal</button>
+          </form>
+          {% if biz.deals %}
+            <div class="deals-table-wrap">
+              <table class="deals-table">
+                <thead><tr><th>Title</th><th>Code</th><th>Expires</th><th></th></tr></thead>
+                <tbody>
+                  {% for deal in biz.deals %}
+                    <tr>
+                      <td>{{ deal.title }}</td>
+                      <td>{% if deal.code %}<code>{{ deal.code }}</code>{% else %}—{% endif %}</td>
+                      <td>{{ deal.expires_at.strftime('%b %d, %Y') if deal.expires_at else 'No expiry' }}</td>
+                      <td>
+                        <form action="{{ url_for('views.delete_deal', deal_id=deal.id) }}" method="POST">
+                          <button class="btn-ghost-danger small">Remove</button>
+                        </form>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="muted">No deals yet.</p>
+          {% endif %}
+        </section>
+
+        <!-- Reviews received -->
+        <section class="card">
+          <h2>💬 Reviews Received</h2>
+          {% if biz.reviews %}
+            {% for review in biz.reviews | sort(attribute='created_at', reverse=True) %}
+              <div class="review-item">
+                <div class="review-header">
+                  <strong>{{ review.author.first_name }}</strong>
+                  <div class="stars-row small">
+                    {% for i in range(1, 6) %}
+                      <span class="star {% if i <= review.rating %}star-filled{% endif %}">★</span>
+                    {% endfor %}
+                  </div>
+                  <span class="review-date">{{ review.created_at.strftime('%b %d, %Y') }}</span>
+                </div>
+                {% if review.body %}<p>{{ review.body }}</p>{% endif %}
+              </div>
+            {% endfor %}
+          {% else %}
+            <p class="muted">No reviews yet.</p>
+          {% endif %}
+        </section>
+
+      </div>
+    {% else %}
+      <p>No business listing found. Contact support.</p>
+    {% endif %}
+
+  <!-- ══════════ CUSTOMER VIEW ══════════ -->
+  {% else %}
+    <div class="profile-body">
+      <div class="profile-two-col">
+
+        <!-- Saved Businesses -->
+        <section class="card">
+          <h2>❤️ Saved Businesses</h2>
+          {% if favorites %}
+            <div class="fav-list">
+              {% for biz in favorites %}
+                <a href="{{ url_for('views.business_detail', biz_id=biz.id) }}" class="fav-row">
+                  <div class="fav-logo">
+                    {% if biz.logo_url %}
+                      <img src="{{ url_for('static', filename='uploads/' + biz.logo_url) }}" alt="{{ biz.name }}">
+                    {% else %}
+                      🏪
+                    {% endif %}
+                  </div>
+                  <div>
+                    <strong>{{ biz.name }}</strong>
+                    <span class="muted">{{ biz.category }}</span>
+                  </div>
+                  <div class="stars-row small">
+                    {% for i in range(1, 6) %}
+                      <span class="star {% if i <= biz.avg_rating %}star-filled{% endif %}">★</span>
+                    {% endfor %}
+                  </div>
+                </a>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="muted">You haven't saved any businesses yet. <a href="/">Discover some!</a></p>
+          {% endif %}
+        </section>
+
+        <!-- My Reviews -->
+        <section class="card">
+          <h2>⭐ My Reviews</h2>
+          {% if user.reviews %}
+            {% for review in user.reviews | sort(attribute='created_at', reverse=True) %}
+              <div class="review-item">
+                <div class="review-header">
+                  <a href="{{ url_for('views.business_detail', biz_id=review.business_id) }}">
+                    <strong>{{ review.business.name }}</strong>
+                  </a>
+                  <div class="stars-row small">
+                    {% for i in range(1, 6) %}
+                      <span class="star {% if i <= review.rating %}star-filled{% endif %}">★</span>
+                    {% endfor %}
+                  </div>
+                  <span class="review-date">{{ review.created_at.strftime('%b %d, %Y') }}</span>
+                </div>
+                {% if review.body %}<p>{{ review.body }}</p>{% endif %}
+                <form action="{{ url_for('views.delete_review', review_id=review.id) }}" method="POST" class="inline-form">
+                  <button class="btn-ghost-danger small" onclick="return confirm('Delete review?')">Delete</button>
+                </form>
+              </div>
+            {% endfor %}
+          {% else %}
+            <p class="muted">You haven't left any reviews yet.</p>
+          {% endif %}
+        </section>
+
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

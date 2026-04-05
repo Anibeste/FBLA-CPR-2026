@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Create Account — BizBoost{% endblock %}
+
+{% block head %}
+  <script src="https://js.hcaptcha.com/1/api.js" async defer></script>
+{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo">⚡ BizBoost</div>
+    <h1>Create your account</h1>
+    <p class="auth-sub">Join the community supporting local businesses.</p>
+
+    <!-- Account Type Toggle -->
+    <div class="type-toggle" role="group" aria-label="Account type">
+      <button type="button" class="type-btn {% if account_type == 'customer' %}active{% endif %}" data-type="customer">
+        👤 Customer
+      </button>
+      <button type="button" class="type-btn {% if account_type == 'business' %}active{% endif %}" data-type="business">
+        🏪 Business Owner
+      </button>
+    </div>
+
+    <form action="{{ url_for('auth.sign_up') }}" method="POST" id="signup-form">
+      <input type="hidden" name="account_type" id="account_type_input" value="{{ account_type }}">
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="firstname">First Name</label>
+          <input type="text" id="firstname" name="firstname" value="{{ first_name or '' }}" required autofocus>
+        </div>
+        <div class="form-group">
+          <label for="lastname">Last Name</label>
+          <input type="text" id="lastname" name="lastname" value="{{ last_name or '' }}" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" value="{{ email or '' }}" required>
+      </div>
+
+      <!-- Business-only fields (shown/hidden by JS) -->
+      <div id="biz-fields" class="biz-extra {% if account_type != 'business' %}hidden{% endif %}">
+        <div class="form-group">
+          <label for="business_name">Business Name</label>
+          <input type="text" id="business_name" name="business_name" placeholder="Your business name">
+        </div>
+        <div class="form-group">
+          <label for="business_category">Category</label>
+          <select id="business_category" name="business_category">
+            <option value="">Select a category</option>
+            {% for cat in ['Food & Drink', 'Retail', 'Services', 'Health & Beauty', 'Entertainment', 'Education', 'Home & Garden', 'Other'] %}
+              <option value="{{ cat }}">{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="info-note">
+          ⏳ Business accounts are reviewed by our team before going live. You'll still be able to set up your profile while waiting.
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required minlength="6">
+      </div>
+
+      <div class="form-group">
+        <label for="confirm_password">Confirm Password</label>
+        <input type="password" id="confirm_password" name="confirm_password" required>
+      </div>
+
+      <!-- hCaptcha widget -->
+      <div class="form-group captcha-wrap">
+        <div class="h-captcha" data-sitekey="{{ site_key }}"></div>
+        <p class="captcha-note">Complete the CAPTCHA to verify you're human.</p>
+      </div>
+
+      <button type="submit" class="btn-primary full-width btn-large">Create Account</button>
+    </form>
+
+    <p class="auth-footer">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+  </div>
+</div>
+
+<script>
+  // ── Account type toggle ──────────────────────────────────────────────────
+  const typeBtns    = document.querySelectorAll('.type-btn');
+  const typeInput   = document.getElementById('account_type_input');
+  const bizFields   = document.getElementById('biz-fields');
+
+  typeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      typeBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      typeInput.value = btn.dataset.type;
+      if (btn.dataset.type === 'business') {
+        bizFields.classList.remove('hidden');
+      } else {
+        bizFields.classList.add('hidden');
+      }
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}BizBoost — Discover Local Businesses{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+<a href="#main" class="skip-link">Skip to content</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a href="/" class="logo">
+      <span class="logo-icon">⚡</span>
+      <span class="logo-text">BizBoost</span>
+    </a>
+
+    <button class="hamburger" id="hamburger" aria-label="Toggle menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+
+    <nav class="main-nav" id="main-nav" aria-label="Main navigation">
+      <a href="/">Discover</a>
+      {% if user.is_authenticated %}
+        <a href="{{ url_for('views.profile') }}">My Profile</a>
+        {% if user.is_admin %}
+          <a href="{{ url_for('views.admin') }}" class="nav-admin">Admin</a>
+        {% endif %}
+        <a href="{{ url_for('auth.logout') }}" class="btn-nav btn-logout">Log Out</a>
+      {% else %}
+        <a href="{{ url_for('auth.login') }}" class="btn-nav btn-login">Log In</a>
+        <a href="{{ url_for('auth.sign_up') }}" class="btn-nav btn-signup">Join Free</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+
+{% with messages = get_flashed_messages(with_categories=True) %}
+  {% if messages %}
+    <div id="flash-container" role="alert" aria-live="polite">
+      {% for category, message in messages %}
+        <div class="flash flash-{{ category }}">
+          <span>{{ message }}</span>
+          <button class="flash-close" aria-label="Close">&times;</button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<main id="main">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span class="logo-text">⚡ BizBoost</span>
+    <p>&copy; 2026 BizBoost. Supporting local, one click at a time.</p>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
