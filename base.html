@@ -1,0 +1,130 @@
+<!doctype html>
+<!-- Base HTML Template for BizBoost -->
+<!-- This is the main layout template that all other templates extend. It provides -->
+<!-- the common HTML structure, navigation, styling, and JavaScript includes. -->
+<html lang="en">
+  <head>
+    <!-- Character encoding and viewport settings for proper rendering -->
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- CSRF token for form security -->
+    <meta name="csrf-token" content="{{ csrf_token() }}" />
+
+    <!-- Page title block - child templates override this -->
+    <title>
+      {% block title %}BizBoost — Discover Local Businesses{% endblock %}
+    </title>
+
+    <!-- Font preloading for performance -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Main stylesheet -->
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+    <!-- Favicon for browser tab -->
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}"/>
+
+    <!-- Site Header with Logo and Navigation -->
+    <header class="site-header">
+      <div class="header-inner">
+        <!-- Site logo linking to homepage -->
+        <a href="/" class="logo">
+          <span class="logo-icon">⚡</span>
+          <span class="logo-text">BizBoost</span>
+        </a>
+
+        <!-- Mobile hamburger menu button -->
+        <button
+          class="hamburger"
+          id="hamburger"
+          aria-label="Toggle menu"
+          aria-expanded="false"
+        >
+          <span></span><span></span><span></span>
+        </button>
+
+        <!-- Main navigation menu -->
+        <nav class="main-nav" id="main-nav" aria-label="Main navigation">
+          <!-- Always visible: Discover page link -->
+          <a href="/">Discover</a>
+
+          <!-- Navigation for authenticated users -->
+          {% if user.is_authenticated %}
+          <!-- Profile link for logged-in users -->
+          <a href="{{ url_for('views.profile') }}">My Profile</a>
+
+          <!-- Admin panel link (only visible to admin users) -->
+          {% if user.is_admin %}
+          <a href="{{ url_for('views.admin') }}" class="nav-admin">Admin</a>
+          {% endif %}
+
+          <!-- Logout form (POST request for security) -->
+          <form
+            action="{{ url_for('auth.logout') }}"
+            method="POST"
+            class="logout-form"
+          >
+            <button type="submit" class="btn-nav btn-logout">Log Out</button>
+          </form>
+
+          <!-- Navigation for non-authenticated users -->
+          {% else %}
+          <!-- Login and signup links -->
+          <a href="{{ url_for('auth.login') }}" class="btn-nav btn-login"
+            >Log In</a
+          >
+          <a href="{{ url_for('auth.sign_up') }}" class="btn-nav btn-signup"
+            >Join Free</a
+          >
+          {% endif %}
+        </nav>
+      </div>
+    </header>
+
+    <!-- Flash Messages Container -->
+    <!-- Displays temporary notifications (success, error, warning messages) -->
+    <!-- Uses Flask's flashed messages system for user feedback -->
+    {% with messages = get_flashed_messages(with_categories=True) %}
+    {% if messages %}
+    <div id="flash-container" role="alert" aria-live="polite">
+      <!-- Loop through all flashed messages -->
+      {% for category, message in messages %}
+      <!-- Individual flash message with category-based styling -->
+      <div class="flash flash-{{ category }}">
+        <span>{{ message }}</span>
+        <!-- Close button for dismissing messages -->
+        <button class="flash-close" aria-label="Close">&times;</button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <!-- Main Content Area -->
+    <!-- This is where child templates inject their specific content -->
+    <!-- All page-specific HTML goes inside this block -->
+    <main id="main">{% block content %}{% endblock %}</main>
+
+    <!-- Site Footer -->
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <!-- Footer logo -->
+        <span class="logo-text">⚡ BizBoost</span>
+        <!-- Copyright notice -->
+        <p>&copy; 2026 BizBoost. Supporting local, one click at a time.</p>
+      </div>
+    </footer>
+
+    <!-- JavaScript Includes -->
+    <!-- Main JavaScript file for site-wide functionality -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <!-- Additional scripts block for page-specific JavaScript -->
+    {% block scripts %}{% endblock %}
+  </body>
+</html>
