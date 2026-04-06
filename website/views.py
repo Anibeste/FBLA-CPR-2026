@@ -639,3 +639,22 @@ def admin_delete_review(review_id):
     db.session.commit()
     flash("Review removed.", category="success")
     return redirect(url_for("views.admin"))
+
+
+@views.route("/admin/delete_user/<int:uid>", methods=["POST"])
+@login_required
+def admin_delete_user(uid):
+    """Permanently delete a user and all associated data (business, reviews, favorites, deals)."""
+    if not current_user.is_admin:
+        flash("Admins only.", category="error")
+        return redirect(url_for("views.home"))
+    u = User.query.get_or_404(uid)
+    # Prevent deleting admin accounts
+    if u.is_admin:
+        flash("Cannot delete admin accounts.", category="error")
+        return redirect(url_for("views.admin"))
+    user_email = u.email
+    db.session.delete(u)
+    db.session.commit()
+    flash(f"User {user_email} and all associated data permanently deleted.", category="success")
+    return redirect(url_for("views.admin"))

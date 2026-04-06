@@ -32,7 +32,7 @@ class User(db.Model, UserMixin):
     profile_pic   = db.Column(db.String(500), nullable=True)
 
     # Relationships
-    business      = db.relationship("Business", back_populates="owner", uselist=False)
+    business      = db.relationship("Business", back_populates="owner", uselist=False, cascade="all, delete-orphan")
     reviews       = db.relationship("Review", back_populates="author", cascade="all, delete-orphan")
     favorites     = db.relationship("Favorite", back_populates="user", cascade="all, delete-orphan")
 
