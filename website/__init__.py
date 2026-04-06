@@ -99,15 +99,6 @@ def create_app():
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-        # Allow hCaptcha to load and function
-        response.headers.setdefault(
-            "Content-Security-Policy",
-            "script-src 'self' https://js.hcaptcha.com; "
-            "frame-src https://hcaptcha.com; "
-            "style-src 'self' 'unsafe-inline'; "
-            "img-src 'self' data: https:; "
-            "connect-src 'self' https://hcaptcha.com https://*.hcaptcha.com"
-        )
         return response
 
     return app
