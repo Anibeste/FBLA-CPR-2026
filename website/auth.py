@@ -157,7 +157,7 @@ def sign_up():
             )
             db.session.add(new_biz)
             flash(
-                "Business account created! Your listing will appear after admin verification.",
+                "Business account created! Your listing will appear after admin verification. Click on the 'My Profile' button to get started!",
                 category="success",
             )
         else:
