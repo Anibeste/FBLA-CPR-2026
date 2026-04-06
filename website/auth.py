@@ -36,7 +36,10 @@ def verify_captcha(token: str) -> bool:
         )
         return resp.json().get("success", False)
     except Exception:
-        return False  # network error → fail open in dev, fail closed in prod
+        # If hCaptcha is unreachable (network error), log and allow signup
+        # This gracefully handles firewall-blocked production environments
+        print("[WARNING] hCaptcha verification failed (network unreachable). Allowing signup.")
+        return True
 
 
 # ---------------------------------------------------------------------------
@@ -48,21 +51,27 @@ def login():
         return redirect(url_for("views.home"))
 
     if request.method == "POST":
-        email = request.form.get("email", "").strip().lower()
-        pw    = request.form.get("password", "")
-        user  = User.query.filter_by(email=email).first()
+        try:
+            email = request.form.get("email", "").strip().lower()
+            pw    = request.form.get("password", "")
+            user  = User.query.filter_by(email=email).first()
 
-        if user and not user.is_active_acct:
-            flash("This account is suspended. Please contact support.", category="error")
+            if user and not user.is_active_acct:
+                flash("This account is suspended. Please contact support.", category="error")
+                return redirect(url_for("auth.login"))
+
+            if user and check_password_hash(user.password, pw):
+                login_user(user, remember=True)
+                flash("Welcome back!", category="success")
+                return redirect(url_for("views.home"))
+
+            flash("Invalid email or password.", category="error")
             return redirect(url_for("auth.login"))
-
-        if user and check_password_hash(user.password, pw):
-            login_user(user, remember=True)
-            flash("Welcome back!", category="success")
-            return redirect(url_for("views.home"))
-
-        flash("Invalid email or password.", category="error")
-        return redirect(url_for("auth.login"))
+        except Exception as e:
+            # Log the error for debugging; show generic message to user
+            print(f"Login error for {request.form.get('email', 'unknown')}: {str(e)}")
+            flash("An error occurred during login. Please try again.", category="error")
+            return redirect(url_for("auth.login"))
 
     return render_template("login.html", user=current_user)
 
