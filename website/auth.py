@@ -166,7 +166,7 @@ def sign_up():
             )
             db.session.add(new_biz)
             flash(
-                "Business account created! Your listing will appear after admin verification. Click on the 'My Profile' button to get started!",
+                "Business account created! Your listing will appear after admin verification. In the meantime, fill in your business details!",
                 category="success",
             )
         else:
@@ -174,6 +174,8 @@ def sign_up():
 
         db.session.commit()
         login_user(new_user, remember=True)
+        if(account_type == "business"):
+            return redirect(url_for("views.edit_business"))
         return redirect(url_for("views.home"))
 
     # GET -----------------------------------------------------------------------
