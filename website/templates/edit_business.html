@@ -53,7 +53,7 @@
         <label for="logo">Logo / Photo</label>
         {% if biz.logo_url %}
           <div class="current-logo">
-            <img src="{{ url_for('static', filename='uploads/' + biz.logo_url) }}" alt="Current logo">
+            <img src="{{ url_for('views.uploaded_file', filename=biz.logo_url) }}" alt="Current logo">
             <span class="muted">Current logo — upload a new one to replace</span>
           </div>
         {% endif %}

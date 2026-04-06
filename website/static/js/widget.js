@@ -65,6 +65,9 @@
   `;
   document.body.appendChild(wrapper);
 
+  const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+  const csrfToken = csrfMeta ? csrfMeta.content : "";
+
   // ── Styles ───────────────────────────────────────────────────────────────
 
   const style = el("style");
@@ -245,7 +248,10 @@
     try {
       const res = await fetch("/api/ai_chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(csrfToken ? { "X-CSRFToken": csrfToken } : {}),
+        },
         body: JSON.stringify({
           prompt: conversationHistory[conversationHistory.length - 1].content,
         }),
@@ -349,7 +355,7 @@
         const logoDiv = el("div", "rec-logo");
         if (biz.logo_url) {
           const img = document.createElement("img");
-          img.src = `/static/uploads/${biz.logo_url}`;
+          img.src = `/uploads/${biz.logo_url}`;
           img.alt = biz.name;
           logoDiv.appendChild(img);
         } else {

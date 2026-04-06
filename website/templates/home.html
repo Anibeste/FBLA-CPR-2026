@@ -140,7 +140,7 @@ Businesses{% endblock %} {% block content %}
         <div class="biz-card-img">
           {% if biz.logo_url %}
           <img
-            src="{{ url_for('static', filename='uploads/' + biz.logo_url) }}"
+            src="{{ url_for('views.uploaded_file', filename=biz.logo_url) }}"
             alt="{{ biz.name }} logo"
           />
           {% else %}

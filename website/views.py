@@ -30,7 +30,7 @@ Routes:
 import os, uuid, io, csv, json
 from pathlib import Path
 from groq import Groq
-from flask import Response, send_file, make_response
+from flask import Response, send_file, make_response, send_from_directory
 from datetime import datetime, date
 from flask import (Blueprint, current_app, render_template, request,
                    redirect, url_for, flash, jsonify)
@@ -47,6 +47,7 @@ views = Blueprint("views", __name__)
 CATEGORIES = ["Food & Drink", "Retail", "Services", "Health & Beauty",
               "Entertainment", "Education", "Home & Garden", "Other"]
 PROMPT_PATH = Path(__file__).resolve().parent.parent / "AI_SYSTEM_PROMPT.md"
+ALLOWED_UPLOAD_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
 
 # ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -54,10 +55,17 @@ def save_upload(file_obj):
     """Save an uploaded file and return its filename, or None."""
     if not file_obj or file_obj.filename == "":
         return None
-    ext      = os.path.splitext(secure_filename(file_obj.filename))[1]
+    ext = os.path.splitext(secure_filename(file_obj.filename))[1].lower()
+    if ext not in ALLOWED_UPLOAD_EXTENSIONS:
+        raise ValueError("Unsupported image type")
     filename = f"{uuid.uuid4().hex[:10]}{ext}"
     file_obj.save(os.path.join(current_app.config["UPLOAD_FOLDER"], filename))
     return filename
+
+
+@views.route("/uploads/<path:filename>")
+def uploaded_file(filename):
+    return send_from_directory(current_app.config["UPLOAD_FOLDER"], filename)
 
 
 def is_favorited(business_id):
@@ -266,6 +274,8 @@ def ai_chat():
     prompt = (data.get("prompt") or "").strip()
     if not prompt:
         return jsonify({"error": "prompt is required"}), 400
+    if len(prompt) > 2000:
+        return jsonify({"error": "prompt is too long"}), 400
 
     GROQ_API_KEY = os.getenv("GROQ_API_KEY")
     GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
@@ -492,7 +502,11 @@ def edit_business():
 
         logo = request.files.get("logo")
         if logo and logo.filename:
-            biz.logo_url = save_upload(logo)
+            try:
+                biz.logo_url = save_upload(logo)
+            except ValueError:
+                flash("Please upload a PNG, JPG, JPEG, GIF, or WEBP image.", category="error")
+                return redirect(url_for("views.edit_business"))
 
         db.session.commit()
         flash("Business profile updated!", category="success")

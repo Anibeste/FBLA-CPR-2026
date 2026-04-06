@@ -1,6 +1,21 @@
 // ── BizBoost main.js ────────────────────────────────────────────
 
 document.addEventListener("DOMContentLoaded", () => {
+  const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+  const csrfToken = csrfMeta ? csrfMeta.content : "";
+
+  // Add CSRF tokens to all POST forms rendered by Jinja.
+  document.querySelectorAll('form[method="POST"], form[method="post"]').forEach((form) => {
+    if (!csrfToken || form.querySelector('input[name="csrf_token"]')) {
+      return;
+    }
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = "csrf_token";
+    input.value = csrfToken;
+    form.appendChild(input);
+  });
+
   // ── Hamburger menu ──────────────────────────────────────────────
   const hamburger = document.getElementById("hamburger");
   const mainNav = document.getElementById("main-nav");
@@ -57,7 +72,10 @@ document.addEventListener("DOMContentLoaded", () => {
       try {
         const resp = await fetch(form.action, {
           method: "POST",
-          headers: { "X-Requested-With": "XMLHttpRequest" },
+          headers: {
+            "X-Requested-With": "XMLHttpRequest",
+            ...(csrfToken ? { "X-CSRFToken": csrfToken } : {}),
+          },
         });
         const data = await resp.json();
         if (btn.classList.contains("btn-fav")) {

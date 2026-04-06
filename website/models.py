@@ -36,6 +36,10 @@ class User(db.Model, UserMixin):
     reviews       = db.relationship("Review", back_populates="author", cascade="all, delete-orphan")
     favorites     = db.relationship("Favorite", back_populates="user", cascade="all, delete-orphan")
 
+    @property
+    def is_active(self):
+        return self.is_active_acct
+
 
 class Business(db.Model):
     """

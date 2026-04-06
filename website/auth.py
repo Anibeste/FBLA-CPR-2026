@@ -48,9 +48,13 @@ def login():
         return redirect(url_for("views.home"))
 
     if request.method == "POST":
-        email = request.form.get("email", "").strip()
+        email = request.form.get("email", "").strip().lower()
         pw    = request.form.get("password", "")
         user  = User.query.filter_by(email=email).first()
+
+        if user and not user.is_active_acct:
+            flash("This account is suspended. Please contact support.", category="error")
+            return redirect(url_for("auth.login"))
 
         if user and check_password_hash(user.password, pw):
             login_user(user, remember=True)
@@ -66,7 +70,7 @@ def login():
 # ---------------------------------------------------------------------------
 # Logout
 # ---------------------------------------------------------------------------
-@auth.route("/logout")
+@auth.route("/logout", methods=["POST"])
 def logout():
     logout_user()
     flash("Logged out successfully.", category="success")

@@ -19,12 +19,21 @@ Discover, review, and support local businesses in your community.
 ## Quick Start
 
 ```bash
-cd bizboost
+cd FBLA-CPR-2026
 pip install -r requirements.txt
-python run.py
+python main.py
 ```
 
 Open [http://localhost:5000](http://localhost:5000)
+
+### Docker
+
+```bash
+docker compose up --build
+```
+
+The app stores its database and uploaded images under `instance/`, so mount
+that directory on your server if you want data to persist across redeploys.
 
 ---
 
@@ -34,10 +43,15 @@ Open [http://localhost:5000](http://localhost:5000)
 |--------------------|--------------------------------------|--------------------------------|
 | `SECRET_KEY`       | `dev-secret-biz`                     | Flask session secret           |
 | `DATABASE_URL`     | `sqlite:///instance/bizboost.db`     | SQLAlchemy DB URI              |
-| `UPLOAD_FOLDER`    | `website/static/uploads`             | Image upload directory         |
+| `UPLOAD_FOLDER`    | `instance/uploads`                   | Image upload directory         |
+| `MAX_CONTENT_LENGTH`| `5242880`                           | Max upload size in bytes       |
 | `ADMIN_EMAIL`      | `admin@bizboost.com`                 | Email that gets admin role     |
 | `HCAPTCHA_SECRET`  | (test key — always passes)           | hCaptcha server-side secret    |
 | `HCAPTCHA_SITE_KEY`| (test site key)                      | hCaptcha client-side site key  |
+| `SESSION_COOKIE_SECURE` | `false`                          | Secure cookies behind HTTPS    |
+| `REMEMBER_COOKIE_SECURE` | `false`                         | Secure remember-me cookie      |
+| `PORT`             | `5000`                               | Listen port for the app        |
+| `WEB_CONCURRENCY`  | `2`                                  | Gunicorn worker count          |
 
 ### Setting up real hCaptcha
 1. Register at [hcaptcha.com](https://hcaptcha.com) — it's free
@@ -58,8 +72,10 @@ That account will automatically receive admin privileges.
 
 ```
 bizboost/
-├── run.py                          # Entry point
+├── main.py                         # Entry point
 ├── requirements.txt
+├── Dockerfile
+├── docker-compose.yml
 └── website/
     ├── __init__.py                 # App factory
     ├── models.py                   # DB models: User, Business, Review, Favorite, Deal
@@ -68,7 +84,7 @@ bizboost/
     ├── static/
     │   ├── css/style.css
     │   ├── js/main.js
-    │   └── uploads/                # User-uploaded images
+    │   └── js/widget.js
     └── templates/
         ├── base.html
         ├── home.html               # Search & browse

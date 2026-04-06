@@ -170,6 +170,15 @@ img {
   background: #b91c1c !important;
   color: #fff !important;
 }
+.logout-form {
+  display: inline;
+  margin: 0;
+}
+.logout-form button {
+  font: inherit;
+  border: none;
+  cursor: pointer;
+}
 
 /* Hamburger */
 .hamburger {
