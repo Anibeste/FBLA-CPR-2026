@@ -182,6 +182,19 @@
     chat: document.getElementById("tab-chat"),
     recs: document.getElementById("tab-recs"),
   };
+  let introShownThisLoad = false;
+
+  function showIntroMessage() {
+    if (introShownThisLoad) {
+      return;
+    }
+
+    appendMessage(
+      "Hi, I’m BizBoost Assistant. I can help you find businesses, explain how the site works, and point you to reviews, deals, favorites, and recommendations.",
+      "assistant",
+    );
+    introShownThisLoad = true;
+  }
 
   // ── Panel open / close ───────────────────────────────────────────────────
 
@@ -189,7 +202,10 @@
     const willOpen = panel.hidden;
     panel.hidden = !panel.hidden;
     toggleBtn.setAttribute("aria-expanded", String(willOpen));
-    if (willOpen) input.focus();
+    if (willOpen) {
+      showIntroMessage();
+      input.focus();
+    }
   });
 
   closeBtn.addEventListener("click", () => {
