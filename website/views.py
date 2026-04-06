@@ -1,26 +1,42 @@
 """
 Main views for Byte-Sized Business Boost.
 
+Language choice — Python + Flask:
+    Flask is a lightweight WSGI micro-framework ideal for projects that need
+    rapid development, clear modular structure (Blueprints), and easy
+    integration with SQLAlchemy ORM and Flask-Login. Python's readability
+    and extensive standard library make it well-suited for a competition
+    project where code clarity is judged alongside functionality.
+
 Routes:
-    /                   Home — search & browse approved businesses
-    /business/<id>      Business detail page (reviews, deals, favorite toggle)
-    /profile            My profile (customer or business owner view)
-    /profile/edit       Edit business listing
-    /admin              Admin panel — verify businesses, moderate reviews
-    /favorite/<id>      Toggle favorite (AJAX-friendly)
-    /review/<id>        POST a review
-    /deal/add           Add a deal (business owners only)
+    /                       Home — full-text search & browse approved businesses
+    /business/<id>          Business detail page (reviews, deals, favorite toggle)
+    /profile                My profile (adapts to customer or business owner)
+    /profile/edit           Edit business listing (business owners only)
+    /admin                  Admin panel — verify businesses, moderate reviews
+    /favorite/<id>          Toggle favorite bookmark (AJAX-friendly)
+    /review/<id>            POST a new or updated star review
+    /review/delete/<id>     DELETE a review (owner or admin)
+    /deal/add               Add a promotional deal (business owners only)
+    /deal/delete/<id>       Remove a deal
+    /api/ai_chat            POST — proxy prompt to Groq LLM, stream plain-text reply
+    /api/recommendations    GET  — personalised business suggestions (intelligent feature)
+    /admin/approve_biz/<id> Approve a pending business listing
+    /admin/reject_biz/<id>  Reject a pending business listing
+    /admin/toggle_user/<id> Suspend or restore a user account
+    /admin/delete_review/<id> Remove a review as admin
 """
 
-import os, uuid
+import os, uuid, io, csv, json
 from groq import Groq
-from flask import Response
+from flask import Response, send_file, make_response
 from datetime import datetime, date
 from flask import (Blueprint, current_app, render_template, request,
                    redirect, url_for, flash, jsonify)
 from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
 from sqlalchemy import or_
+import pandas as pd
 
 from . import db
 from .models import Business, Review, Favorite, Deal, User
@@ -56,6 +72,8 @@ def home():
     q        = request.args.get("q", "").strip()
     category = request.args.get("category", "")
     sort     = request.args.get("sort", "newest")
+    rating_min = request.args.get("rating_min", "")
+    rating_max = request.args.get("rating_max", "")
 
     query = Business.query.filter_by(status="approved")
 
@@ -72,6 +90,21 @@ def home():
         query = query.filter_by(category=category)
 
     businesses = query.all()
+
+    # Parse and apply rating filters
+    def parse_rating(v):
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return None
+
+    rmin = parse_rating(rating_min)
+    rmax = parse_rating(rating_max)
+
+    if rmin is not None:
+        businesses = [b for b in businesses if b.avg_rating >= rmin]
+    if rmax is not None:
+        businesses = [b for b in businesses if b.avg_rating <= rmax]
 
     # Python-side sorting (avg_rating is a property)
     if sort == "rating_high":
@@ -93,6 +126,7 @@ def home():
         "home.html", user=current_user,
         businesses=businesses, categories=CATEGORIES,
         q=q, category=category, sort=sort, fav_ids=fav_ids,
+        rating_min=rating_min, rating_max=rating_max,
     )
 
 
@@ -157,8 +191,14 @@ def post_review(biz_id):
     rating = int(request.form.get("rating", 0))
     body   = request.form.get("body", "").strip()
 
+    # Validate rating is in the accepted 1–5 range
     if rating < 1 or rating > 5:
         flash("Please select a rating between 1 and 5.", category="error")
+        return redirect(url_for("views.business_detail", biz_id=biz_id))
+
+    # Validate review body length (max 1000 chars matches the model column)
+    if len(body) > 1000:
+        flash("Review must be 1000 characters or fewer.", category="error")
         return redirect(url_for("views.business_detail", biz_id=biz_id))
 
     existing = Review.query.filter_by(
@@ -239,6 +279,172 @@ def ai_chat():
         return jsonify({"error": "upstream error", "details": str(e)}), 502
 
     return Response(reply, mimetype="text/plain; charset=utf-8")
+
+
+# ─── Export ─────────────────────────────────────────────────────────────────
+
+@views.route("/export")
+def export():
+    fmt = request.args.get("format", "json").lower()
+    # Reuse same parameter parsing as home:
+    q = request.args.get("q", "").strip()
+    category = request.args.get("category", "")
+    sort = request.args.get("sort", "newest")
+    rating_min = request.args.get("rating_min", "")
+    rating_max = request.args.get("rating_max", "")
+
+    # Build base query of approved businesses and apply q/category filters (same as home)
+    query = Business.query.filter_by(status="approved")
+    if q:
+        like = f"%{q}%"
+        query = query.join(User).filter(
+            or_(Business.name.ilike(like),
+                Business.description.ilike(like),
+                Business.tags.ilike(like),
+                Business.category.ilike(like))
+        )
+    if category:
+        query = query.filter_by(category=category)
+
+    businesses = query.all()
+
+    # Apply rating filters (same parse_rating from home)
+    def parse_rating(v):
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return None
+
+    rmin = parse_rating(rating_min)
+    rmax = parse_rating(rating_max)
+
+    if rmin is not None:
+        businesses = [b for b in businesses if b.avg_rating >= rmin]
+    if rmax is not None:
+        businesses = [b for b in businesses if b.avg_rating <= rmax]
+
+    # Apply sorting (same rules as home)
+    if sort == "rating_high":
+        businesses.sort(key=lambda b: b.avg_rating, reverse=True)
+    elif sort == "rating_low":
+        businesses.sort(key=lambda b: b.avg_rating)
+    elif sort == "name_az":
+        businesses.sort(key=lambda b: b.name.lower())
+    elif sort == "name_za":
+        businesses.sort(key=lambda b: b.name.lower(), reverse=True)
+    else:
+        businesses.sort(key=lambda b: b.created_at, reverse=True)
+
+    # Build simple serializable rows
+    rows = []
+    for b in businesses:
+        rows.append({
+            "id": b.id,
+            "name": b.name,
+            "category": b.category,
+            "description": b.description or "",
+            "address": b.address or "",
+            "phone": b.phone or "",
+            "website": b.website or "",
+            "avg_rating": b.avg_rating,
+            "review_count": b.review_count,
+            "tags": b.tags or "",
+            "created_at": b.created_at.isoformat(),
+        })
+
+    ts = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+    filename_base = f"bizboost_export_{ts}"
+
+    if fmt == "csv":
+        si = io.StringIO()
+        writer = csv.DictWriter(si, fieldnames=list(rows[0].keys()) if rows else ["id","name"])
+        writer.writeheader()
+        for r in rows:
+            writer.writerow(r)
+        output = make_response(si.getvalue())
+        output.headers["Content-Disposition"] = f"attachment; filename={filename_base}.csv"
+        output.headers["Content-Type"] = "text/csv; charset=utf-8"
+        return output
+
+    elif fmt == "xlsx":
+        # use pandas to create Excel in-memory
+        df = pd.DataFrame(rows)
+        bio = io.BytesIO()
+        df.to_excel(bio, index=False)
+        bio.seek(0)
+        return send_file(
+            bio,
+            as_attachment=True,
+            download_name=f"{filename_base}.xlsx",
+            mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+
+    else:  # json
+        js = json.dumps(rows, default=str)
+        output = make_response(js)
+        output.headers["Content-Disposition"] = f"attachment; filename={filename_base}.json"
+        output.headers["Content-Type"] = "application/json"
+        return output
+
+# ─── Smart Recommendations ───────────────────────────────────────────────────
+
+@views.route("/api/recommendations")
+@login_required
+def recommendations():
+    """
+    Intelligent feature: return up to 6 personalised business recommendations
+    for the current logged-in customer, based on their review history and
+    saved categories.
+
+    Algorithm (pure Python, no ML library required):
+      1. Collect categories the user has engaged with (reviews + favorites).
+      2. Score every approved business: +2 if category matches, +1 per review
+         it already has (popularity signal), -99 if the user already reviewed it.
+      3. Return the top-scored businesses as JSON so the home page widget can
+         render them without a full page reload.
+
+    Returns JSON: { "businesses": [ {id, name, category, avg_rating, logo_url} ] }
+    """
+    # Gather categories the user has shown interest in via reviews and saves
+    reviewed_ids   = {r.business_id for r in current_user.reviews}
+    favorited_cats = {f.business.category for f in current_user.favorites if f.business}
+    reviewed_cats  = {r.business.category for r in current_user.reviews   if r.business}
+    preferred_cats = favorited_cats | reviewed_cats  # union of both signals
+
+    # Score every approved business not yet reviewed by this user
+    candidates = Business.query.filter_by(status="approved").all()
+    scored = []
+    for biz in candidates:
+        if biz.id in reviewed_ids:
+            continue                         # skip already-reviewed businesses
+        score = 0
+        if biz.category in preferred_cats:
+            score += 2                       # strong preference signal
+        score += min(biz.review_count, 5)    # popularity (capped to avoid bias)
+        scored.append((score, biz))
+
+    # Sort descending by score, take top 6
+    scored.sort(key=lambda x: x[0], reverse=True)
+    top = [biz for _, biz in scored[:6]]
+
+    # If user has no history yet, fall back to highest-rated overall
+    if not top:
+        all_biz = Business.query.filter_by(status="approved").all()
+        all_biz.sort(key=lambda b: b.avg_rating, reverse=True)
+        top = all_biz[:6]
+
+    return jsonify({
+        "businesses": [
+            {
+                "id":         b.id,
+                "name":       b.name,
+                "category":   b.category,
+                "avg_rating": b.avg_rating,
+                "logo_url":   b.logo_url or "",
+            }
+            for b in top
+        ]
+    })
 
 
 # ─── Profile ────────────────────────────────────────────────────────────────
@@ -409,3 +615,4 @@ def admin_delete_review(review_id):
     db.session.commit()
     flash("Review removed.", category="success")
     return redirect(url_for("views.admin"))
+
