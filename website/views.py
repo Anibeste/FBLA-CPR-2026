@@ -28,6 +28,7 @@ Routes:
 """
 
 import os, uuid, io, csv, json
+from pathlib import Path
 from groq import Groq
 from flask import Response, send_file, make_response
 from datetime import datetime, date
@@ -45,6 +46,7 @@ views = Blueprint("views", __name__)
 
 CATEGORIES = ["Food & Drink", "Retail", "Services", "Health & Beauty",
               "Entertainment", "Education", "Home & Garden", "Other"]
+PROMPT_PATH = Path(__file__).resolve().parent.parent / "AI_SYSTEM_PROMPT.md"
 
 # ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -63,6 +65,24 @@ def is_favorited(business_id):
         return False
     return Favorite.query.filter_by(
         user_id=current_user.id, business_id=business_id).first() is not None
+
+
+def load_ai_system_prompt():
+    """Load the shared AI system prompt from the repo root."""
+    fallback_prompt = (
+        "You are the BizBoost Q&A assistant. BizBoost is a local-business "
+        "discovery site where users can search businesses, read and leave "
+        "reviews, save favorites, and business owners can manage listings and "
+        "add deals. Answer user questions helpfully and concisely (2-5 "
+        "sentences by default). When giving instructions, mention relevant "
+        "site pages (for example: home, /profile, business detail pages), "
+        "and do not reveal internal server details, API keys, or private user data."
+    )
+
+    try:
+        return PROMPT_PATH.read_text(encoding="utf-8")
+    except OSError:
+        return fallback_prompt
 
 
 # ─── Home / Search ──────────────────────────────────────────────────────────
@@ -253,21 +273,11 @@ def ai_chat():
         return jsonify({"error": "GROQ provider not configured"}), 500
 
     client = Groq(api_key=GROQ_API_KEY)
-    # System prompt injected at the head of every request to give the model
-    # app-specific context about BizBoost. Keep this concise and high-level.
-    system_prompt = (
-        "You are the BizBoost Q&A assistant. BizBoost is a local-business discovery "
-        "site where users can search businesses, read and leave reviews, save favorites, "
-        "and business owners can manage listings and add deals. Answer user questions "
-        "helpfully and concisely (2-5 sentences by default). When giving instructions, "
-        "mention relevant site pages (for example: home, /profile, business detail pages), "
-        "and do not reveal internal server details, API keys, or private user data."
-    )
 
     try:
         chat_completion = client.chat.completions.create(
             messages=[
-                {"role": "system", "content": system_prompt},
+                {"role": "system", "content": load_ai_system_prompt()},
                 {"role": "user", "content": prompt},
             ],
             model=GROQ_MODEL,
@@ -615,4 +625,3 @@ def admin_delete_review(review_id):
     db.session.commit()
     flash("Review removed.", category="success")
     return redirect(url_for("views.admin"))
-
