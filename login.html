@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+<!-- Login Page Template -->
+<!-- Provides user authentication form for existing BizBoost accounts -->
+<!-- Handles email/password login with CSRF protection and validation. -->
+{% block title %}Log In — BizBoost{% endblock %}
+
+{% block content %}
+<!-- Main authentication page container -->
+<div class="auth-page">
+  <!-- Login form card -->
+  <div class="auth-card">
+    <!-- Site branding -->
+    <div class="auth-logo">⚡ BizBoost</div>
+    <!-- Page heading -->
+    <h1>Welcome back</h1>
+    <!-- Descriptive subtitle -->
+    <p class="auth-sub">Log in to discover, review, and support local businesses.</p>
+
+    <!-- Login form with POST method for security -->
+    <form action="{{ url_for('auth.login') }}" method="POST">
+      <!-- Email input field (required, autofocus for UX) -->
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" value="{{ email or '' }}" required autofocus>
+      </div>
+      <!-- Password input field (required) -->
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required>
+      </div>
+      <!-- Submit button (full width, large for mobile UX) -->
+      <button type="submit" class="btn-primary full-width btn-large">Log In</button>
+    </form>
+
+    <!-- Footer with link to sign up page -->
+    <p class="auth-footer">Don't have an account? <a href="{{ url_for('auth.sign_up') }}">Sign up free</a></p>
+  </div>
+</div>
+{% endblock %}
