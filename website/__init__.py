@@ -34,6 +34,7 @@ def create_app():
     """
     app = Flask(__name__, instance_relative_config=True)
     os.makedirs(app.instance_path, exist_ok=True)
+    os.makedirs(os.path.join(app.instance_path, "uploads"), exist_ok=True)
 
     # Default paths resolved relative to the instance folder for persistence.
     default_db_path       = os.path.join(app.instance_path, DB_NAME)
