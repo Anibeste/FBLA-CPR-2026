@@ -27,6 +27,8 @@ Routes:
     /admin/delete_review/<id> Remove a review as admin
 """
 
+# ================================ IMPORTS & CONSTANTS ================================
+# Core Python libraries for file handling, UUID generation, and data processing
 import os, uuid, io, csv, json
 from pathlib import Path
 from groq import Groq
@@ -44,15 +46,22 @@ from .models import Business, Review, Favorite, Deal, User
 
 views = Blueprint("views", __name__)
 
+# Predefined business categories for dropdowns and filtering
 CATEGORIES = ["Food & Drink", "Retail", "Services", "Health & Beauty",
               "Entertainment", "Education", "Home & Garden", "Other"]
+# Path to AI system prompt file in project root
 PROMPT_PATH = Path(__file__).resolve().parent.parent / "AI_SYSTEM_PROMPT.md"
+# Allowed file extensions for image uploads (logos, profile pics)
 ALLOWED_UPLOAD_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
 
 # ─── helpers ────────────────────────────────────────────────────────────────
 
 def save_upload(file_obj):
-    """Save an uploaded file and return its filename, or None."""
+    """Save an uploaded file and return its filename, or None.
+    
+    Generates a unique filename to prevent conflicts, validates file extension,
+    and saves to the configured upload folder. Raises ValueError for invalid types.
+    """
     if not file_obj or file_obj.filename == "":
         return None
     ext = os.path.splitext(secure_filename(file_obj.filename))[1].lower()
@@ -65,10 +74,18 @@ def save_upload(file_obj):
 
 @views.route("/uploads/<path:filename>")
 def uploaded_file(filename):
+    """Serve uploaded files from the upload directory.
+    
+    Provides secure access to user-uploaded images (logos, profile pictures).
+    """
     return send_from_directory(current_app.config["UPLOAD_FOLDER"], filename)
 
 
 def is_favorited(business_id):
+    """Check if the current user has favorited a specific business.
+    
+    Returns False for unauthenticated users or if no favorite record exists.
+    """
     if not current_user.is_authenticated:
         return False
     return Favorite.query.filter_by(
@@ -76,7 +93,11 @@ def is_favorited(business_id):
 
 
 def load_ai_system_prompt():
-    """Load the shared AI system prompt from the repo root."""
+    """Load the shared AI system prompt from the repo root.
+    
+    Falls back to a default prompt if the file cannot be read.
+    Used to configure the AI assistant's behavior and context.
+    """
     fallback_prompt = (
         "You are the BizBoost Q&A assistant. BizBoost is a local-business "
         "discovery site where users can search businesses, read and leave "
@@ -97,14 +118,22 @@ def load_ai_system_prompt():
 
 @views.route("/")
 def home():
+    """Main homepage with business search and filtering.
+    
+    Supports full-text search across business names, descriptions, tags, and categories.
+    Includes rating filters, multiple sorting options, and favorite status display.
+    Only shows approved businesses to regular users.
+    """
     q        = request.args.get("q", "").strip()
     category = request.args.get("category", "")
     sort     = request.args.get("sort", "newest")
     rating_min = request.args.get("rating_min", "")
     rating_max = request.args.get("rating_max", "")
 
+    # Start with approved businesses only
     query = Business.query.filter_by(status="approved")
 
+    # Apply full-text search if query provided
     if q:
         like = f"%{q}%"
         query = query.join(User).filter(
@@ -114,6 +143,7 @@ def home():
                 Business.category.ilike(like))
         )
 
+    # Filter by category if specified
     if category:
         query = query.filter_by(category=category)
 
@@ -146,6 +176,7 @@ def home():
     else:  # newest
         businesses.sort(key=lambda b: b.created_at, reverse=True)
 
+    # Get user's favorite business IDs for display
     fav_ids = set()
     if current_user.is_authenticated:
         fav_ids = {f.business_id for f in current_user.favorites}
@@ -162,19 +193,28 @@ def home():
 
 @views.route("/business/<int:biz_id>")
 def business_detail(biz_id):
+    """Display detailed business page with reviews, deals, and favorite status.
+    
+    Only shows approved businesses to regular users. Business owners and admins
+    can view their own pending listings. Includes user's existing review if any.
+    """
     biz = Business.query.get_or_404(biz_id)
+    # Access control: only approved businesses visible to public
     if biz.status != "approved" and not (
             current_user.is_authenticated and
             (current_user.is_admin or current_user.id == biz.user_id)):
         flash("This business listing is not available.", category="error")
         return redirect(url_for("views.home"))
 
+    # Get user's existing review for this business (if any)
     user_review = None
     if current_user.is_authenticated:
         user_review = Review.query.filter_by(
             business_id=biz_id, user_id=current_user.id).first()
 
+    # Check if user has favorited this business
     favorited = is_favorited(biz_id)
+    # Get active deals (not expired and enabled)
     active_deals = [d for d in biz.deals if d.active and
                     (d.expires_at is None or d.expires_at >= date.today())]
 
@@ -190,14 +230,22 @@ def business_detail(biz_id):
 @views.route("/favorite/<int:biz_id>", methods=["POST"])
 @login_required
 def toggle_favorite(biz_id):
+    """Toggle favorite status for a business (add/remove bookmark).
+    
+    Supports both AJAX requests (returns JSON) and regular form posts (redirects).
+    Creates or deletes Favorite record based on current state.
+    """
     biz = Business.query.get_or_404(biz_id)
+    # Check if favorite already exists
     fav = Favorite.query.filter_by(user_id=current_user.id, business_id=biz_id).first()
 
     if fav:
+        # Remove existing favorite
         db.session.delete(fav)
         db.session.commit()
         added = False
     else:
+        # Add new favorite
         db.session.add(Favorite(user_id=current_user.id, business_id=biz_id))
         db.session.commit()
         added = True
@@ -214,6 +262,11 @@ def toggle_favorite(biz_id):
 @views.route("/review/<int:biz_id>", methods=["POST"])
 @login_required
 def post_review(biz_id):
+    """Create or update a customer review for a business.
+    
+    Validates rating (1-5) and review length. Updates existing review if one exists,
+    otherwise creates a new one. Only one review per user per business allowed.
+    """
     biz = Business.query.get_or_404(biz_id)
 
     rating = int(request.form.get("rating", 0))
@@ -229,14 +282,17 @@ def post_review(biz_id):
         flash("Review must be 1000 characters or fewer.", category="error")
         return redirect(url_for("views.business_detail", biz_id=biz_id))
 
+    # Check if user already has a review for this business
     existing = Review.query.filter_by(
         business_id=biz_id, user_id=current_user.id).first()
 
     if existing:
+        # Update existing review
         existing.rating = rating
         existing.body   = body
         flash("Review updated!", category="success")
     else:
+        # Create new review
         db.session.add(Review(
             business_id=biz_id,
             user_id=current_user.id,
@@ -252,8 +308,13 @@ def post_review(biz_id):
 @views.route("/review/delete/<int:review_id>", methods=["POST"])
 @login_required
 def delete_review(review_id):
+    """Delete a review (user can delete their own, admin can delete any).
+    
+    Access control: users can only delete their own reviews unless they're admin.
+    """
     review = Review.query.get_or_404(review_id)
     biz_id = review.business_id
+    # Permission check: own review or admin
     if current_user.id != review.user_id and not current_user.is_admin:
         flash("Access denied.", category="error")
         return redirect(url_for("views.business_detail", biz_id=biz_id))
@@ -285,6 +346,7 @@ def ai_chat():
     client = Groq(api_key=GROQ_API_KEY)
 
     try:
+        # Send prompt to Groq with system prompt for context
         chat_completion = client.chat.completions.create(
             messages=[
                 {"role": "system", "content": load_ai_system_prompt()},
@@ -298,6 +360,7 @@ def ai_chat():
         print(f"[ai_chat] groq error: {e}")
         return jsonify({"error": "upstream error", "details": str(e)}), 502
 
+    # Return plain text response (no JSON wrapper for streaming compatibility)
     return Response(reply, mimetype="text/plain; charset=utf-8")
 
 
@@ -305,6 +368,11 @@ def ai_chat():
 
 @views.route("/export")
 def export():
+    """Export filtered business data in CSV, Excel, or JSON format.
+    
+    Reuses the same filtering logic as the home page to ensure consistency.
+    Supports multiple export formats with proper headers and filenames.
+    """
     fmt = request.args.get("format", "json").lower()
     # Reuse same parameter parsing as home:
     q = request.args.get("q", "").strip()
@@ -376,6 +444,7 @@ def export():
     filename_base = f"bizboost_export_{ts}"
 
     if fmt == "csv":
+        # Generate CSV in memory
         si = io.StringIO()
         writer = csv.DictWriter(si, fieldnames=list(rows[0].keys()) if rows else ["id","name"])
         writer.writeheader()
@@ -472,6 +541,11 @@ def recommendations():
 @views.route("/profile")
 @login_required
 def profile():
+    """Display user profile page with favorites and account management.
+    
+    Adapts content based on account type: customers see favorites,
+    business owners see their business management options.
+    """
     favorites = [f.business for f in current_user.favorites]
     return render_template(
         "profile.html", user=current_user,
@@ -482,6 +556,12 @@ def profile():
 @views.route("/profile/edit", methods=["GET", "POST"])
 @login_required
 def edit_business():
+    """Edit business listing details (business owners only).
+    
+    Handles both displaying the edit form and processing updates.
+    Validates business ownership and handles logo uploads.
+    """
+    # Access control: only business accounts can edit listings
     if current_user.account_type != "business":
         flash("Only business accounts can edit a listing.", category="error")
         return redirect(url_for("views.profile"))
@@ -492,6 +572,7 @@ def edit_business():
         return redirect(url_for("views.profile"))
 
     if request.method == "POST":
+        # Update business fields from form data
         biz.name        = request.form.get("name", biz.name).strip()
         biz.category    = request.form.get("category", biz.category)
         biz.description = request.form.get("description", "").strip()
@@ -500,6 +581,7 @@ def edit_business():
         biz.website     = request.form.get("website", "").strip()
         biz.tags        = request.form.get("tags", "").strip()
 
+        # Handle logo upload if provided
         logo = request.files.get("logo")
         if logo and logo.filename:
             try:
@@ -512,6 +594,7 @@ def edit_business():
         flash("Business profile updated!", category="success")
         return redirect(url_for("views.profile"))
 
+    # GET request: display edit form
     return render_template(
         "edit_business.html", user=current_user,
         biz=biz, categories=CATEGORIES,
@@ -523,6 +606,12 @@ def edit_business():
 @views.route("/deal/add", methods=["POST"])
 @login_required
 def add_deal():
+    """Add a new promotional deal to a business listing (business owners only).
+    
+    Validates ownership, required fields, and optional expiration date format.
+    Deals are created as active by default.
+    """
+    # Access control: only business owners can add deals
     if current_user.account_type != "business" or not current_user.business:
         flash("Only business owners can add deals.", category="error")
         return redirect(url_for("views.profile"))
@@ -533,10 +622,12 @@ def add_deal():
     code        = request.form.get("code", "").strip()
     expires_str = request.form.get("expires_at", "")
 
+    # Validation: title is required
     if not title:
         flash("Deal title is required.", category="error")
         return redirect(url_for("views.profile"))
 
+    # Parse optional expiration date
     expires = None
     if expires_str:
         try:
@@ -545,6 +636,7 @@ def add_deal():
             flash("Invalid expiry date.", category="error")
             return redirect(url_for("views.profile"))
 
+    # Create and save the deal
     db.session.add(Deal(
         business_id=biz.id, title=title,
         description=description, code=code, expires_at=expires,
@@ -557,7 +649,12 @@ def add_deal():
 @views.route("/deal/delete/<int:deal_id>", methods=["POST"])
 @login_required
 def delete_deal(deal_id):
+    """Delete a promotional deal (business owner or admin only).
+    
+    Validates ownership before allowing deletion.
+    """
     deal = Deal.query.get_or_404(deal_id)
+    # Permission check: business owner or admin
     if current_user.id != deal.business.user_id and not current_user.is_admin:
         flash("Access denied.", category="error")
         return redirect(url_for("views.profile"))
@@ -572,10 +669,17 @@ def delete_deal(deal_id):
 @views.route("/admin")
 @login_required
 def admin():
+    """Admin dashboard for moderating the platform.
+    
+    Displays pending business approvals, user management, and recent reviews.
+    Only accessible to users with admin privileges.
+    """
+    # Access control: admin only
     if not current_user.is_admin:
         flash("Admins only.", category="error")
         return redirect(url_for("views.home"))
 
+    # Gather admin data
     pending_biz   = Business.query.filter_by(status="pending").all()
     all_users     = User.query.order_by(User.joined_at.desc()).all()
     flagged_reviews = Review.query.order_by(Review.created_at.desc()).limit(30).all()
@@ -590,12 +694,17 @@ def admin():
 @views.route("/admin/approve_biz/<int:biz_id>", methods=["POST"])
 @login_required
 def approve_biz(biz_id):
+    """Approve a pending business listing (admin only).
+    
+    Changes status to 'approved' and marks business owner as verified.
+    """
+    # Access control: admin only
     if not current_user.is_admin:
         flash("Admins only.", category="error")
         return redirect(url_for("views.home"))
     biz = Business.query.get_or_404(biz_id)
     biz.status = "approved"
-    biz.owner.is_verified = True
+    biz.owner.is_verified = True  # Mark owner as verified
     db.session.commit()
     flash(f"'{biz.name}' approved!", category="success")
     return redirect(url_for("views.admin"))
@@ -604,6 +713,11 @@ def approve_biz(biz_id):
 @views.route("/admin/reject_biz/<int:biz_id>", methods=["POST"])
 @login_required
 def reject_biz(biz_id):
+    """Reject a pending business listing (admin only).
+    
+    Changes status to 'rejected' - business remains hidden from public.
+    """
+    # Access control: admin only
     if not current_user.is_admin:
         flash("Admins only.", category="error")
         return redirect(url_for("views.home"))
@@ -617,11 +731,16 @@ def reject_biz(biz_id):
 @views.route("/admin/toggle_user/<int:uid>", methods=["POST"])
 @login_required
 def toggle_user(uid):
+    """Suspend or restore a user account (admin only).
+    
+    Toggles the is_active_acct flag to enable/disable login access.
+    """
+    # Access control: admin only
     if not current_user.is_admin:
         flash("Admins only.", category="error")
         return redirect(url_for("views.home"))
     u = User.query.get_or_404(uid)
-    u.is_active_acct = not u.is_active_acct
+    u.is_active_acct = not u.is_active_acct  # Toggle suspension status
     db.session.commit()
     status = "activated" if u.is_active_acct else "suspended"
     flash(f"User {u.email} {status}.", category="success")
@@ -631,6 +750,11 @@ def toggle_user(uid):
 @views.route("/admin/delete_review/<int:review_id>", methods=["POST"])
 @login_required
 def admin_delete_review(review_id):
+    """Delete any review as admin (moderation tool).
+    
+    Allows admins to remove inappropriate or spam reviews.
+    """
+    # Access control: admin only
     if not current_user.is_admin:
         flash("Admins only.", category="error")
         return redirect(url_for("views.home"))
@@ -644,7 +768,12 @@ def admin_delete_review(review_id):
 @views.route("/admin/delete_user/<int:uid>", methods=["POST"])
 @login_required
 def admin_delete_user(uid):
-    """Permanently delete a user and all associated data (business, reviews, favorites, deals)."""
+    """Permanently delete a user and all associated data (business, reviews, favorites, deals).
+    
+    Cascading delete operation - removes all user content from the platform.
+    Cannot delete admin accounts for safety.
+    """
+    # Access control: admin only
     if not current_user.is_admin:
         flash("Admins only.", category="error")
         return redirect(url_for("views.home"))
@@ -654,6 +783,7 @@ def admin_delete_user(uid):
         flash("Cannot delete admin accounts.", category="error")
         return redirect(url_for("views.admin"))
     user_email = u.email
+    # SQLAlchemy cascade will handle deleting related records
     db.session.delete(u)
     db.session.commit()
     flash(f"User {user_email} and all associated data permanently deleted.", category="success")

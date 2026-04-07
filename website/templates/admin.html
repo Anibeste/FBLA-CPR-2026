@@ -1,12 +1,16 @@
-{% extends "base.html" %} {% block title %}Admin Panel — BizBoost{% endblock %}
+{% extends "base.html" %}
+{% block title %}Admin Panel — BizBoost{% endblock %}
+
 {% block content %}
+<!-- Admin Dashboard Page: Central hub for platform moderation and management -->
 <div class="admin-page">
+  <!-- Hero Section: Page title and description -->
   <div class="admin-hero">
     <h1>⚙️ Admin Dashboard</h1>
     <p>Moderate businesses, manage users, and keep BizBoost trustworthy.</p>
   </div>
 
-  <!-- ── Stats Bar ── -->
+  <!-- Statistics Overview: Quick metrics for pending items and totals -->
   <div class="admin-stats">
     <div class="admin-stat">
       <span class="admin-stat-num">{{ pending_biz|length }}</span>
@@ -22,28 +26,35 @@
     </div>
   </div>
 
-  <!-- ── Pending Business Verifications ── -->
+  <!-- Business Verification Section: Review and approve/reject new business listings -->
   <section class="admin-section">
     <h2>🏪 Pending Business Verifications</h2>
     {% if pending_biz %}
+    <!-- Business Cards Grid: Display each pending business with details and actions -->
     <div class="admin-cards">
       {% for biz in pending_biz %}
+      <!-- Individual Business Card: Shows business info and approval/rejection buttons -->
       <div class="admin-card">
+        <!-- Business Header: Logo and basic info -->
         <div class="admin-card-header">
           {% if biz.logo_url %}
+          <!-- Business Logo: Display uploaded logo if available -->
           <img
             src="{{ url_for('views.uploaded_file', filename=biz.logo_url) }}"
             alt="{{ biz.name }}"
             class="admin-logo"
           />
           {% else %}
+          <!-- Placeholder Icon: Default icon when no logo uploaded -->
           <div class="admin-logo-placeholder">🏪</div>
           {% endif %}
           <div>
             <h3>{{ biz.name }}</h3>
+            <!-- Category Badge: Visual indicator of business type -->
             <span class="category-badge">{{ biz.category }}</span>
           </div>
         </div>
+        <!-- Business Details Table: Owner info, registration date, description, address -->
         <table class="info-table compact">
           <tr>
             <th>Owner</th>
@@ -69,13 +80,16 @@
           </tr>
           {% endif %}
         </table>
+        <!-- Action Buttons: Approve or reject the business listing -->
         <div class="admin-actions">
+          <!-- Approve Form: Makes business visible to customers -->
           <form
             action="{{ url_for('views.approve_biz', biz_id=biz.id) }}"
             method="POST"
           >
             <button type="submit" class="btn-approve">✅ Approve</button>
           </form>
+          <!-- Reject Form: Keeps business hidden with confirmation dialog -->
           <form
             action="{{ url_for('views.reject_biz', biz_id=biz.id) }}"
             method="POST"
@@ -93,6 +107,7 @@
       {% endfor %}
     </div>
     {% else %}
+    <!-- Empty State: Message when no businesses are pending -->
     <div class="empty-state small">
       <p>✅ No businesses awaiting verification.</p>
     </div>
@@ -100,10 +115,13 @@
   </section>
 
   <!-- ── User Management ── -->
+  <!-- User Management Section: Table of all users with account control actions -->
   <section class="admin-section">
     <h2>👥 User Management</h2>
+    <!-- User Table: Comprehensive list of all registered users -->
     <div class="admin-table-wrap">
       <table class="admin-table">
+        <!-- Table Header: Column labels for user information -->
         <thead>
           <tr>
             <th>Name</th>
@@ -116,18 +134,24 @@
         </thead>
         <tbody>
           {% for u in all_users %}
+          <!-- User Row: Individual user record with conditional styling for inactive accounts -->
           <tr class="{% if not u.is_active_acct %}row-inactive{% endif %}">
+            <!-- User Name: Full name with admin badge if applicable -->
             <td>
               {{ u.first_name }} {{ u.last_name }}{% if u.is_admin %}
               <span class="badge-admin">ADMIN</span>{% endif %}
             </td>
+            <!-- User Email: Contact information -->
             <td>{{ u.email }}</td>
+            <!-- Account Type: Customer or business with color coding -->
             <td>
               <span class="account-type-badge {{ u.account_type }}"
                 >{{ u.account_type }}</span
               >
             </td>
+            <!-- Join Date: When user registered -->
             <td>{{ u.joined_at.strftime('%b %d, %Y') }}</td>
+            <!-- Account Status: Active or suspended with visual indicator -->
             <td>
               {% if u.is_active_acct %}
               <span class="status-dot active">Active</span>
@@ -135,9 +159,12 @@
               <span class="status-dot inactive">Suspended</span>
               {% endif %}
             </td>
+            <!-- Action Buttons: Suspend/restore or delete (admins protected) -->
             <td>
               {% if not u.is_admin %}
+              <!-- Action Container: Group suspend/restore and delete buttons -->
               <div style="display: flex; gap: 8px">
+                <!-- Suspend/Restore Form: Toggle account active status -->
                 <form
                   action="{{ url_for('views.toggle_user', uid=u.id) }}"
                   method="POST"
@@ -149,6 +176,7 @@
                     {% if u.is_active_acct %}Suspend{% else %}Restore{% endif %}
                   </button>
                 </form>
+                <!-- Delete User Form: Permanent deletion with confirmation -->
                 <form
                   action="{{ url_for('views.admin_delete_user', uid=u.id) }}"
                   method="POST"
@@ -164,6 +192,7 @@
                 </form>
               </div>
               {% else %}
+              <!-- Protected Admin: No actions available for admin accounts -->
               <span class="muted">—</span>
               {% endif %}
             </td>
@@ -175,11 +204,14 @@
   </section>
 
   <!-- ── Recent Reviews ── -->
+  <!-- Review Moderation Section: Recent reviews for content moderation -->
   <section class="admin-section">
     <h2>💬 Recent Reviews (Moderation)</h2>
     {% if flagged_reviews %}
+    <!-- Reviews Table: List of recent reviews with moderation actions -->
     <div class="admin-table-wrap">
       <table class="admin-table">
+        <!-- Table Header: Column labels for review information -->
         <thead>
           <tr>
             <th>Business</th>
@@ -192,16 +224,20 @@
         </thead>
         <tbody>
           {% for review in flagged_reviews %}
+          <!-- Review Row: Individual review with moderation controls -->
           <tr>
+            <!-- Business Link: Clickable link to business detail page -->
             <td>
               <a
                 href="{{ url_for('views.business_detail', biz_id=review.business_id) }}"
                 >{{ review.business.name }}</a
               >
             </td>
+            <!-- Reviewer Name: Who wrote the review -->
             <td>
               {{ review.author.first_name }} {{ review.author.last_name }}
             </td>
+            <!-- Star Rating: Visual star display of 1-5 rating -->
             <td>
               <div class="stars-row small">
                 {% for i in range(1, 6) %}
@@ -212,11 +248,14 @@
                 {% endfor %}
               </div>
             </td>
+            <!-- Review Text: Truncated review content (first 80 chars) -->
             <td>
               {{ (review.body or '—')[:80] }}{% if review.body and
               review.body|length > 80 %}…{% endif %}
             </td>
+            <!-- Review Date: When review was posted -->
             <td>{{ review.created_at.strftime('%b %d') }}</td>
+            <!-- Remove Action: Delete review with confirmation -->
             <td>
               <form
                 action="{{ url_for('views.admin_delete_review', review_id=review.id) }}"
@@ -237,6 +276,7 @@
       </table>
     </div>
     {% else %}
+    <!-- Empty State: Message when no reviews are available -->
     <p class="muted">No reviews to display.</p>
     {% endif %}
   </section>

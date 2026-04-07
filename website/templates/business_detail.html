@@ -37,6 +37,11 @@
             >{{ biz.website }}</a
           >
         </p>
+        {% endif %} {% if biz.owner and biz.owner.email %}
+        <p>
+          ✉️ 
+          <a href="mailto:{{ biz.owner.email }}">{{ biz.owner.email }}</a>
+        </p>
         {% endif %}
       </div>
       {% if user.is_authenticated %}

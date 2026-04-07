@@ -1,32 +1,50 @@
 <!doctype html>
+<!-- Base HTML template for BizBoost application -->
+<!-- This template provides the common layout structure that other templates extend -->
+<!-- It includes the header, navigation, flash messages, main content area, and footer -->
 <html lang="en">
   <head>
+    <!-- Meta tags for proper character encoding, responsive design, and CSRF protection -->
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="csrf-token" content="{{ csrf_token() }}" />
+
+    <!-- Page title with default fallback for BizBoost business discovery platform -->
     <title>
       {% block title %}BizBoost — Discover Local Businesses{% endblock %}
     </title>
+
+    <!-- Font loading for Syne (headings) and DM Sans (body text) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
       href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap"
       rel="stylesheet"
     />
+
+    <!-- Main stylesheet and favicon -->
     <link
       rel="stylesheet"
       href="{{ url_for('static', filename='css/style.css') }}"
     />
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}"/>
+
+    <!-- Block for page-specific head content (additional CSS, meta tags, etc.) -->
     {% block head %}{% endblock %}
   </head>
   <body>
+    <!-- Skip link for accessibility - allows screen readers to jump to main content -->
+    <a href="#main" class="skip-link">Skip to main content</a>
+
+    <!-- Site header with logo, navigation menu, and mobile hamburger toggle -->
     <header class="site-header">
       <div class="header-inner">
+        <!-- Logo linking to homepage -->
         <a href="/" class="logo">
           <span class="logo-icon">⚡</span>
           <span class="logo-text">BizBoost</span>
         </a>
 
+        <!-- Mobile menu toggle button -->
         <button
           class="hamburger"
           id="hamburger"
@@ -36,13 +54,21 @@
           <span></span><span></span><span></span>
         </button>
 
+        <!-- Main navigation menu with conditional links based on authentication status -->
         <nav class="main-nav" id="main-nav" aria-label="Main navigation">
+          <!-- Always visible: Discover (home page) -->
           <a href="/">Discover</a>
+
+          <!-- Authenticated user navigation -->
           {% if user.is_authenticated %}
           <a href="{{ url_for('views.profile') }}">My Profile</a>
+
+          <!-- Admin-only link to admin panel -->
           {% if user.is_admin %}
           <a href="{{ url_for('views.admin') }}" class="nav-admin">Admin</a>
           {% endif %}
+
+          <!-- Logout form (POST request for security) -->
           <form
             action="{{ url_for('auth.logout') }}"
             method="POST"
@@ -50,6 +76,8 @@
           >
             <button type="submit" class="btn-nav btn-logout">Log Out</button>
           </form>
+
+          <!-- Unauthenticated user navigation -->
           {% else %}
           <a href="{{ url_for('auth.login') }}" class="btn-nav btn-login"
             >Log In</a
@@ -62,6 +90,8 @@
       </div>
     </header>
 
+    <!-- Flash messages container for displaying success/error notifications -->
+    <!-- Uses Flask's get_flashed_messages() to show temporary status messages -->
     {% with messages = get_flashed_messages(with_categories=True) %} {% if
     messages %}
     <div id="flash-container" role="alert" aria-live="polite">
@@ -74,8 +104,10 @@
     </div>
     {% endif %} {% endwith %}
 
+    <!-- Main content area where page-specific content is injected -->
     <main id="main">{% block content %}{% endblock %}</main>
 
+    <!-- Site footer with copyright and branding -->
     <footer class="site-footer">
       <div class="footer-inner">
         <span class="logo-text">⚡ BizBoost</span>
@@ -83,7 +115,10 @@
       </div>
     </footer>
 
+    <!-- Global JavaScript file for interactive functionality -->
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+    <!-- Block for page-specific JavaScript -->
     {% block scripts %}{% endblock %}
   </body>
 </html>

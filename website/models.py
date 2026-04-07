@@ -18,6 +18,19 @@ class User(db.Model, UserMixin):
     """
     User account — can be 'customer' or 'business'.
     Business accounts require admin verification before their listing goes live.
+    
+    Fields:
+        - account_type: 'customer' (individual user) or 'business' (business owner)
+        - is_admin: Whether user has administrative privileges
+        - is_verified: Admin approval flag (auto-True for admin users)
+        - is_active_acct: Account suspension flag (False blocks login)
+        - joined_at: Account creation timestamp
+        - profile_pic: Optional user profile picture URL
+        
+    Relationships:
+        - business: One-to-one relationship (business owner has one Business record)
+        - reviews: User's submitted reviews (cascade delete)
+        - favorites: User's bookmarked businesses (cascade delete)
     """
     id            = db.Column(db.Integer, primary_key=True)
     email         = db.Column(db.String(150), unique=True, nullable=False)
@@ -38,13 +51,33 @@ class User(db.Model, UserMixin):
 
     @property
     def is_active(self):
+        # Flask-Login compatibility: checks if account is active (not suspended)
         return self.is_active_acct
 
 
 class Business(db.Model):
     """
     Business listing — one per business-type user.
-    status: 'pending' -> admin review -> 'approved' | 'rejected'
+    
+    Status workflow:
+        'pending' -> Admin review -> 'approved' (visible to customers) or 'rejected'
+        
+    Fields:
+        - user_id: Foreign key to owner (unique: one business per owner)
+        - category: Business type (food, retail, services, etc.)
+        - status: Approval status; only 'approved' listings are visible to customers
+        - tags: Comma-separated searchable keywords
+        - created_at: Listing creation timestamp
+        
+    Relationships:
+        - owner: Back-reference to User (business owner)
+        - reviews: Customer reviews and ratings (cascade delete)
+        - favorites: User bookmarks (cascade delete)
+        - deals: Special offers/coupons (cascade delete)
+        
+    Properties:
+        - avg_rating: Calculated average of all review ratings
+        - review_count: Total number of reviews
     """
     id            = db.Column(db.Integer, primary_key=True)
     user_id       = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, unique=True)
@@ -68,17 +101,29 @@ class Business(db.Model):
 
     @property
     def avg_rating(self):
+        # Calculate mean rating across all reviews; returns 0 if no reviews exist
         if not self.reviews:
             return 0
         return round(sum(r.rating for r in self.reviews) / len(self.reviews), 1)
 
     @property
     def review_count(self):
+        # Return total number of reviews for this business
         return len(self.reviews)
 
 
 class Review(db.Model):
-    """Star rating + text review left by a customer on a business."""
+    """Customer review: star rating (1-5) + text feedback on a business.
+    
+    Fields:
+        - rating: Integer score from 1 to 5 stars
+        - body: Optional written review text
+        - created_at: Review submission timestamp
+        
+    Relationships:
+        - business: Reviewed business (many reviews per business)
+        - author: User who submitted the review
+    """
     id          = db.Column(db.Integer, primary_key=True)
     business_id = db.Column(db.Integer, db.ForeignKey("business.id"), nullable=False)
     user_id     = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
@@ -91,7 +136,18 @@ class Review(db.Model):
 
 
 class Favorite(db.Model):
-    """Join table — user bookmarks a business."""
+    """Join table — user bookmarks/saves a business for later.
+    
+    Tracks which customers have favorited which businesses.
+    Enables customers to quickly retrieve their saved businesses.
+    
+    Fields:
+        - saved_at: Timestamp when business was added to favorites
+        
+    Relationships:
+        - user: User who saved the business
+        - business: Business that was saved
+    """
     id          = db.Column(db.Integer, primary_key=True)
     user_id     = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
     business_id = db.Column(db.Integer, db.ForeignKey("business.id"), nullable=False)
@@ -102,7 +158,19 @@ class Favorite(db.Model):
 
 
 class Deal(db.Model):
-    """Special deals/coupons attached to a business."""
+    """Special deals, coupons, or promotions offered by a business.
+    
+    Businesses can create deals to attract customers.
+    Deals can be time-limited and toggled on/off without deletion.
+    
+    Fields:
+        - code: Optional promotional code (email/SMS distribution)
+        - expires_at: Deal expiration date (null = no expiration)
+        - active: Toggle to enable/disable deal visibility (soft delete)
+        
+    Relationships:
+        - business: Business offering the deal (one business, many deals)
+    """
     id          = db.Column(db.Integer, primary_key=True)
     business_id = db.Column(db.Integer, db.ForeignKey("business.id"), nullable=False)
     title       = db.Column(db.String(200), nullable=False)
