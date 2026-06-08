@@ -1,0 +1,866 @@
+{% extends "base.html" %}
+{% block title %}Analysis Report — BizBoost{% endblock %}
+
+{% block head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  /* ── Report page tokens ── */
+  :root {
+    --rep-bg:       #f6f4ef;
+    --rep-ink:      #0f1b2d;
+    --rep-mid:      #4a5568;
+    --rep-rule:     #d9d4c7;
+    --rep-amber:    #f59e0b;
+    --rep-amber-dk: #d97706;
+    --rep-green:    #10b981;
+    --rep-red:      #ef4444;
+    --rep-blue:     #3b82f6;
+    --rep-card:     #ffffff;
+    --rep-radius:   10px;
+  }
+
+  /* ── Layout ── */
+  .report-page {
+    background: var(--rep-bg);
+    min-height: 100vh;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  /* ── Masthead ── */
+  .rep-masthead {
+    background: var(--rep-ink);
+    color: #fff;
+    padding: 52px 40px 44px;
+    position: relative;
+    overflow: hidden;
+  }
+  .rep-masthead::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      -45deg,
+      rgba(245,158,11,.04) 0px,
+      rgba(245,158,11,.04) 1px,
+      transparent 1px,
+      transparent 12px
+    );
+    pointer-events: none;
+  }
+  .rep-masthead-inner {
+    max-width: 1140px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+  .rep-eyebrow {
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--rep-amber);
+    margin-bottom: 10px;
+  }
+  .rep-masthead h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.1;
+    margin-bottom: 10px;
+  }
+  .rep-masthead h1 span { color: var(--rep-amber); }
+  .rep-subtitle {
+    color: rgba(255,255,255,.55);
+    font-size: .92rem;
+    margin-bottom: 28px;
+  }
+  .rep-filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+  .rep-chip {
+    background: rgba(255,255,255,.1);
+    border: 1px solid rgba(255,255,255,.15);
+    color: rgba(255,255,255,.8);
+    border-radius: 99px;
+    padding: 4px 14px;
+    font-size: .78rem;
+    font-weight: 600;
+  }
+  .rep-chip.active { background: var(--rep-amber); color: var(--rep-ink); border-color: var(--rep-amber); }
+  .rep-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .rep-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 20px;
+    border-radius: 8px;
+    font-size: .85rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: .15s;
+    cursor: pointer;
+    border: none;
+  }
+  .rep-btn-back {
+    background: rgba(255,255,255,.1);
+    color: rgba(255,255,255,.8);
+    border: 1px solid rgba(255,255,255,.2);
+  }
+  .rep-btn-back:hover { background: rgba(255,255,255,.18); color: #fff; text-decoration: none; }
+  .rep-btn-print {
+    background: var(--rep-amber);
+    color: var(--rep-ink);
+  }
+  .rep-btn-print:hover { background: var(--rep-amber-dk); text-decoration: none; }
+
+  /* ── Body wrapper ── */
+  .rep-body {
+    max-width: 1140px;
+    margin: 40px auto;
+    padding: 0 24px 80px;
+  }
+
+  /* ── Section headers ── */
+  .rep-section {
+    margin-bottom: 48px;
+  }
+  .rep-section-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .rep-section-label h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--rep-ink);
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+  .rep-section-line {
+    flex: 1;
+    height: 1px;
+    background: var(--rep-rule);
+  }
+  .rep-section-num {
+    font-family: 'Syne', sans-serif;
+    font-size: .72rem;
+    font-weight: 800;
+    color: var(--rep-amber);
+    letter-spacing: .1em;
+  }
+
+  /* ── KPI strip ── */
+  .rep-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+  }
+  .rep-kpi {
+    background: var(--rep-card);
+    border: 1px solid var(--rep-rule);
+    border-radius: var(--rep-radius);
+    padding: 24px 20px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .rep-kpi::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--rep-amber);
+  }
+  .rep-kpi-icon {
+    font-size: 1.4rem;
+    margin-bottom: 10px;
+    display: block;
+  }
+  .rep-kpi-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: var(--rep-ink);
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .rep-kpi-label {
+    font-size: .78rem;
+    font-weight: 600;
+    color: var(--rep-mid);
+    text-transform: uppercase;
+    letter-spacing: .07em;
+  }
+
+  /* ── Chart row ── */
+  .rep-chart-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .rep-chart-card {
+    background: var(--rep-card);
+    border: 1px solid var(--rep-rule);
+    border-radius: var(--rep-radius);
+    padding: 28px;
+  }
+  .rep-chart-card h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: .9rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: var(--rep-mid);
+    margin-bottom: 20px;
+  }
+  .rep-chart-wrap {
+    position: relative;
+    height: 260px;
+  }
+
+  /* ── Rating bar visual ── */
+  .rep-rating-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 4px;
+  }
+  .rep-rbar-row {
+    display: grid;
+    grid-template-columns: 36px 1fr 42px;
+    align-items: center;
+    gap: 10px;
+  }
+  .rep-rbar-label {
+    font-size: .82rem;
+    font-weight: 700;
+    color: var(--rep-mid);
+    text-align: right;
+  }
+  .rep-rbar-track {
+    background: #f1f0eb;
+    border-radius: 99px;
+    height: 10px;
+    overflow: hidden;
+  }
+  .rep-rbar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: var(--rep-amber);
+    transition: width .6s cubic-bezier(.4,0,.2,1);
+  }
+  .rep-rbar-fill.s5 { background: #10b981; }
+  .rep-rbar-fill.s4 { background: #3b82f6; }
+  .rep-rbar-fill.s3 { background: #f59e0b; }
+  .rep-rbar-fill.s2 { background: #f97316; }
+  .rep-rbar-fill.s1 { background: #ef4444; }
+  .rep-rbar-count {
+    font-size: .8rem;
+    font-weight: 700;
+    color: var(--rep-mid);
+  }
+
+  /* ── Rankings tables ── */
+  .rep-rank-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .rep-rank-card {
+    background: var(--rep-card);
+    border: 1px solid var(--rep-rule);
+    border-radius: var(--rep-radius);
+    overflow: hidden;
+  }
+  .rep-rank-head {
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid var(--rep-rule);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .rep-rank-head h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: .85rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: var(--rep-mid);
+  }
+  .rep-rank-head .rep-icon { font-size: 1.1rem; }
+  .rep-rank-row {
+    display: flex;
+    align-items: center;
+    padding: 13px 22px;
+    border-bottom: 1px solid #f5f3ee;
+    gap: 14px;
+    transition: background .12s;
+  }
+  .rep-rank-row:last-child { border-bottom: none; }
+  .rep-rank-row:hover { background: #fafaf7; }
+  .rep-rank-pos {
+    font-family: 'Syne', sans-serif;
+    font-size: .78rem;
+    font-weight: 800;
+    color: var(--rep-amber);
+    width: 20px;
+    flex-shrink: 0;
+  }
+  .rep-rank-name {
+    flex: 1;
+    font-weight: 600;
+    font-size: .88rem;
+    color: var(--rep-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rep-rank-name a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .rep-rank-name a:hover { color: var(--rep-amber-dk); }
+  .rep-rank-cat {
+    font-size: .75rem;
+    color: var(--rep-mid);
+    background: #f1f0eb;
+    padding: 2px 8px;
+    border-radius: 99px;
+    flex-shrink: 0;
+  }
+  .rep-rank-val {
+    font-family: 'Syne', sans-serif;
+    font-size: .88rem;
+    font-weight: 800;
+    color: var(--rep-ink);
+    flex-shrink: 0;
+  }
+  .rep-rank-val .star { color: var(--rep-amber); }
+
+  /* ── Category table ── */
+  .rep-cat-table-card {
+    background: var(--rep-card);
+    border: 1px solid var(--rep-rule);
+    border-radius: var(--rep-radius);
+    overflow: hidden;
+  }
+  .rep-cat-table-head {
+    padding: 18px 24px 14px;
+    border-bottom: 1px solid var(--rep-rule);
+  }
+  .rep-cat-table-head h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: .85rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: var(--rep-mid);
+  }
+  .rep-cat-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .rep-cat-table th {
+    padding: 10px 24px;
+    text-align: left;
+    font-size: .75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: var(--rep-mid);
+    background: #fafaf7;
+    border-bottom: 1px solid var(--rep-rule);
+  }
+  .rep-cat-table td {
+    padding: 13px 24px;
+    font-size: .88rem;
+    border-bottom: 1px solid #f5f3ee;
+    vertical-align: middle;
+  }
+  .rep-cat-table tr:last-child td { border-bottom: none; }
+  .rep-cat-table tr:hover td { background: #fafaf7; }
+  .rep-share-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .rep-share-track {
+    flex: 1;
+    height: 6px;
+    background: #f1f0eb;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .rep-share-fill {
+    height: 100%;
+    background: var(--rep-amber);
+    border-radius: 99px;
+  }
+  .rep-share-pct {
+    font-size: .75rem;
+    font-weight: 700;
+    color: var(--rep-mid);
+    width: 36px;
+    text-align: right;
+  }
+  .rep-stars-inline { color: var(--rep-amber); font-size: .85rem; }
+
+  /* ── Empty state ── */
+  .rep-empty {
+    text-align: center;
+    padding: 60px 40px;
+    color: var(--rep-mid);
+  }
+  .rep-empty-icon { font-size: 3rem; margin-bottom: 16px; }
+  .rep-empty h3 { font-family: 'Syne', sans-serif; font-size: 1.2rem; margin-bottom: 8px; color: var(--rep-ink); }
+
+  /* ── Print ── */
+  @media print {
+    .site-header, .site-footer, .rep-actions, #ai-widget-root, .ai-widget-wrapper { display: none !important; }
+    .rep-masthead { background: #0f1b2d !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { background: #fff; }
+    .rep-kpi-grid { grid-template-columns: repeat(5, 1fr); }
+    .rep-chart-row, .rep-rank-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 900px) {
+    .rep-kpi-grid { grid-template-columns: repeat(3, 1fr); }
+    .rep-chart-row, .rep-rank-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .rep-kpi-grid { grid-template-columns: 1fr 1fr; }
+    .rep-masthead { padding: 36px 20px 32px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="report-page">
+
+  <!-- ── Masthead ── -->
+  <div class="rep-masthead">
+    <div class="rep-masthead-inner">
+      <div class="rep-eyebrow">⚡ BizBoost · Business Intelligence</div>
+      <h1>
+        {% if q or category or rating_min or rating_max %}
+          Filtered <span>Analysis Report</span>
+        {% else %}
+          Full <span>Analysis Report</span>
+        {% endif %}
+      </h1>
+      <p class="rep-subtitle">
+        Generated {{ now.strftime('%B %d, %Y') if now else '' }} &nbsp;·&nbsp;
+        {{ total_businesses }} business{% if total_businesses != 1 %}es{% endif %} in scope
+      </p>
+
+      <!-- Active filter chips -->
+      <div class="rep-filter-chips">
+        {% if q %}
+          <span class="rep-chip active">Search: "{{ q }}"</span>
+        {% endif %}
+        {% if category %}
+          <span class="rep-chip active">Category: {{ category }}</span>
+        {% endif %}
+        {% if rating_min %}
+          <span class="rep-chip active">Min Rating: {{ rating_min }}★</span>
+        {% endif %}
+        {% if rating_max %}
+          <span class="rep-chip active">Max Rating: {{ rating_max }}★</span>
+        {% endif %}
+        {% if not q and not category and not rating_min and not rating_max %}
+          <span class="rep-chip">All Approved Businesses</span>
+        {% endif %}
+      </div>
+
+      <div class="rep-actions">
+        <a href="{{ url_for('views.home', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max) }}" class="rep-btn rep-btn-back">
+          ← Back to Results
+        </a>
+        <button class="rep-btn rep-btn-print" onclick="window.print()">
+          🖨 Print / Save PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="rep-body">
+
+    {% if total_businesses == 0 %}
+    <!-- Empty state -->
+    <div class="rep-empty">
+      <div class="rep-empty-icon">🔍</div>
+      <h3>No businesses match your filters</h3>
+      <p>Try adjusting your search or <a href="{{ url_for('views.report') }}">view the full report</a>.</p>
+    </div>
+
+    {% else %}
+
+    <!-- ── 01 · Snapshot ── -->
+    <div class="rep-section">
+      <div class="rep-section-label">
+        <span class="rep-section-num">01</span>
+        <h2>At a Glance</h2>
+        <div class="rep-section-line"></div>
+      </div>
+      <div class="rep-kpi-grid">
+        <div class="rep-kpi">
+          <span class="rep-kpi-icon">🏪</span>
+          <div class="rep-kpi-val">{{ total_businesses }}</div>
+          <div class="rep-kpi-label">Businesses</div>
+        </div>
+        <div class="rep-kpi">
+          <span class="rep-kpi-icon">💬</span>
+          <div class="rep-kpi-val">{{ total_reviews }}</div>
+          <div class="rep-kpi-label">Total Reviews</div>
+        </div>
+        <div class="rep-kpi">
+          <span class="rep-kpi-icon">⭐</span>
+          <div class="rep-kpi-val">{{ avg_rating_global }}</div>
+          <div class="rep-kpi-label">Avg Rating</div>
+        </div>
+        <div class="rep-kpi">
+          <span class="rep-kpi-icon">❤️</span>
+          <div class="rep-kpi-val">{{ total_favorites }}</div>
+          <div class="rep-kpi-label">Total Saves</div>
+        </div>
+        <div class="rep-kpi">
+          <span class="rep-kpi-icon">🏷️</span>
+          <div class="rep-kpi-val">{{ total_deals }}</div>
+          <div class="rep-kpi-label">Active Deals</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 02 · Rating & Category Charts ── -->
+    <div class="rep-section">
+      <div class="rep-section-label">
+        <span class="rep-section-num">02</span>
+        <h2>Distributions</h2>
+        <div class="rep-section-line"></div>
+      </div>
+      <div class="rep-chart-row">
+
+        <!-- Rating distribution (horizontal bar breakdown) -->
+        <div class="rep-chart-card">
+          <h3>Rating Distribution</h3>
+          {% set total_r = rating_dist_list | sum %}
+          <div class="rep-rating-bars">
+            {% set stars = [('5★', five_star, 's5'), ('4★', four_star, 's4'), ('3★', three_star, 's3'), ('2★', two_star, 's2'), ('1★', one_star, 's1')] %}
+            {% for label, count, cls in stars %}
+            {% set pct = ((count / total_r * 100) | round(1)) if total_r > 0 else 0 %}
+            <div class="rep-rbar-row">
+              <span class="rep-rbar-label">{{ label }}</span>
+              <div class="rep-rbar-track">
+                <div class="rep-rbar-fill {{ cls }}" style="width: {{ pct }}%"></div>
+              </div>
+              <span class="rep-rbar-count">{{ count }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          {% if total_r == 0 %}
+          <p style="color:var(--rep-mid);font-size:.85rem;margin-top:16px;">No reviews yet in this scope.</p>
+          {% endif %}
+        </div>
+
+        <!-- Category share (doughnut via Chart.js) -->
+        <div class="rep-chart-card">
+          <h3>Business by Category</h3>
+          <div class="rep-chart-wrap">
+            <canvas id="catChart"></canvas>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── 03 · Category Breakdown Table ── -->
+    {% if cat_labels %}
+    <div class="rep-section">
+      <div class="rep-section-label">
+        <span class="rep-section-num">03</span>
+        <h2>Category Breakdown</h2>
+        <div class="rep-section-line"></div>
+      </div>
+      <div class="rep-cat-table-card">
+        <div class="rep-cat-table-head">
+          <h3>Performance by Category</h3>
+        </div>
+        <table class="rep-cat-table">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Businesses</th>
+              <th>Market Share</th>
+              <th>Avg Rating</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for i in range(cat_labels | length) %}
+            {% set pct = ((cat_values[i] / total_businesses * 100) | round(1)) if total_businesses > 0 else 0 %}
+            <tr>
+              <td><strong>{{ cat_labels[i] }}</strong></td>
+              <td>{{ cat_values[i] }}</td>
+              <td>
+                <div class="rep-share-bar">
+                  <div class="rep-share-track">
+                    <div class="rep-share-fill" style="width: {{ pct }}%"></div>
+                  </div>
+                  <span class="rep-share-pct">{{ pct }}%</span>
+                </div>
+              </td>
+              <td>
+                {% if cat_avg_list[i] > 0 %}
+                  <span class="rep-stars-inline">★</span> {{ cat_avg_list[i] }}
+                {% else %}
+                  <span style="color:var(--rep-mid)">—</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- ── 04 · Rankings ── -->
+    <div class="rep-section">
+      <div class="rep-section-label">
+        <span class="rep-section-num">04</span>
+        <h2>Top Rankings</h2>
+        <div class="rep-section-line"></div>
+      </div>
+      <div class="rep-rank-grid">
+
+        <!-- Top rated -->
+        <div class="rep-rank-card">
+          <div class="rep-rank-head">
+            <span class="rep-icon">⭐</span>
+            <h3>Highest Rated</h3>
+          </div>
+          {% if top_rated %}
+            {% for biz in top_rated %}
+            <div class="rep-rank-row">
+              <span class="rep-rank-pos">#{{ loop.index }}</span>
+              <span class="rep-rank-name">
+                <a href="{{ url_for('views.business_detail', biz_id=biz.id) }}">{{ biz.name }}</a>
+              </span>
+              <span class="rep-rank-cat">{{ biz.category }}</span>
+              <span class="rep-rank-val"><span class="star">★</span> {{ biz.avg_rating }}</span>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="rep-rank-row"><span style="color:var(--rep-mid);font-size:.85rem;">No reviewed businesses yet.</span></div>
+          {% endif %}
+        </div>
+
+        <!-- Most reviewed -->
+        <div class="rep-rank-card">
+          <div class="rep-rank-head">
+            <span class="rep-icon">💬</span>
+            <h3>Most Reviewed</h3>
+          </div>
+          {% if most_reviewed %}
+            {% for biz in most_reviewed %}
+            <div class="rep-rank-row">
+              <span class="rep-rank-pos">#{{ loop.index }}</span>
+              <span class="rep-rank-name">
+                <a href="{{ url_for('views.business_detail', biz_id=biz.id) }}">{{ biz.name }}</a>
+              </span>
+              <span class="rep-rank-cat">{{ biz.category }}</span>
+              <span class="rep-rank-val">{{ biz.review_count }} reviews</span>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="rep-rank-row"><span style="color:var(--rep-mid);font-size:.85rem;">No reviews yet.</span></div>
+          {% endif %}
+        </div>
+
+        <!-- Most saved -->
+        <div class="rep-rank-card">
+          <div class="rep-rank-head">
+            <span class="rep-icon">❤️</span>
+            <h3>Most Saved</h3>
+          </div>
+          {% if most_favorited %}
+            {% for biz in most_favorited %}
+            <div class="rep-rank-row">
+              <span class="rep-rank-pos">#{{ loop.index }}</span>
+              <span class="rep-rank-name">
+                <a href="{{ url_for('views.business_detail', biz_id=biz.id) }}">{{ biz.name }}</a>
+              </span>
+              <span class="rep-rank-cat">{{ biz.category }}</span>
+              <span class="rep-rank-val">{{ biz.favorites | length }} saves</span>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="rep-rank-row"><span style="color:var(--rep-mid);font-size:.85rem;">No saves yet.</span></div>
+          {% endif %}
+        </div>
+
+        <!-- Most deals -->
+        <div class="rep-rank-card">
+          <div class="rep-rank-head">
+            <span class="rep-icon">🏷️</span>
+            <h3>Most Active Deals</h3>
+          </div>
+          {% if most_deals and most_deals[0].deals | length > 0 %}
+            {% for biz in most_deals %}
+            {% if biz.deals | length > 0 %}
+            <div class="rep-rank-row">
+              <span class="rep-rank-pos">#{{ loop.index }}</span>
+              <span class="rep-rank-name">
+                <a href="{{ url_for('views.business_detail', biz_id=biz.id) }}">{{ biz.name }}</a>
+              </span>
+              <span class="rep-rank-cat">{{ biz.category }}</span>
+              <span class="rep-rank-val">{{ biz.deals | length }} deals</span>
+            </div>
+            {% endif %}
+            {% endfor %}
+          {% else %}
+            <div class="rep-rank-row"><span style="color:var(--rep-mid);font-size:.85rem;">No deals posted yet.</span></div>
+          {% endif %}
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── 05 · Category Avg Rating Bar Chart ── -->
+    {% if cat_labels | length > 1 %}
+    <div class="rep-section">
+      <div class="rep-section-label">
+        <span class="rep-section-num">05</span>
+        <h2>Avg Rating by Category</h2>
+        <div class="rep-section-line"></div>
+      </div>
+      <div class="rep-chart-card">
+        <h3>Average Star Rating per Category</h3>
+        <div class="rep-chart-wrap" style="height:300px;">
+          <canvas id="catRatingChart"></canvas>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% endif %}{# end if total_businesses > 0 #}
+  </div>{# end rep-body #}
+</div>
+
+<script>
+(function() {
+  // ── Colour palette for charts ──
+  const PALETTE = [
+    '#f59e0b','#3b82f6','#10b981','#ef4444','#8b5cf6',
+    '#f97316','#06b6d4','#ec4899','#84cc16','#64748b'
+  ];
+
+  // ── Category doughnut ──
+  const catLabels = {{ cat_labels | tojson }};
+  const catValues = {{ cat_values | tojson }};
+
+  if (catLabels.length > 0) {
+    const ctx = document.getElementById('catChart');
+    if (ctx) {
+      new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: catLabels,
+          datasets: [{
+            data: catValues,
+            backgroundColor: PALETTE.slice(0, catLabels.length),
+            borderWidth: 2,
+            borderColor: '#ffffff',
+            hoverBorderColor: '#ffffff',
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: {
+            legend: {
+              position: 'right',
+              labels: {
+                font: { family: "'DM Sans', sans-serif", size: 11, weight: '600' },
+                color: '#4a5568',
+                padding: 14,
+                boxWidth: 12,
+                boxHeight: 12,
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => ` ${ctx.label}: ${ctx.parsed} business${ctx.parsed !== 1 ? 'es' : ''}`
+              }
+            }
+          }
+        }
+      });
+    }
+  }
+
+  // ── Category avg rating bar chart ──
+  const catAvgList = {{ cat_avg_list | tojson }};
+
+  if (catLabels.length > 1) {
+    const ctx2 = document.getElementById('catRatingChart');
+    if (ctx2) {
+      new Chart(ctx2, {
+        type: 'bar',
+        data: {
+          labels: catLabels,
+          datasets: [{
+            label: 'Avg Rating',
+            data: catAvgList,
+            backgroundColor: PALETTE.slice(0, catLabels.length),
+            borderRadius: 6,
+            borderSkipped: false,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              min: 0, max: 5,
+              ticks: {
+                stepSize: 1,
+                font: { family: "'DM Sans', sans-serif", size: 11 },
+                color: '#4a5568',
+                callback: (v) => v + '★'
+              },
+              grid: { color: '#f1f0eb' }
+            },
+            x: {
+              ticks: {
+                font: { family: "'DM Sans', sans-serif", size: 11 },
+                color: '#4a5568',
+              },
+              grid: { display: false }
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => ` ${ctx.parsed.y} ★ avg`
+              }
+            }
+          }
+        }
+      });
+    }
+  }
+})();
+</script>
+{% endblock %}

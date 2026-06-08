@@ -581,10 +581,11 @@ main {
 /* Hero guide */
 .hero-art {
   position: relative;
-  min-height: 260px;
+  min-height: 420px;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 8px 0;
 }
 .blob {
   position: absolute;
@@ -606,7 +607,8 @@ main {
   bottom: -20px;
   left: 20px;
 }
-.hero-guide {
+.hero-guide,
+.hero-carousel {
   position: relative;
   z-index: 1;
   width: min(100%, 540px);
@@ -617,6 +619,21 @@ main {
   box-shadow: var(--shadow-lg);
   backdrop-filter: blur(12px);
 }
+.hero-guide[hidden],
+.hero-carousel[hidden] {
+  display: none !important;
+}
+.hero-carousel {
+  display: flex;
+  flex-direction: column;
+}
+.hero-panel-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
 .guide-kicker {
   display: inline-block;
   font-size: 0.8rem;
@@ -626,10 +643,32 @@ main {
   color: var(--amber-lt);
   margin-bottom: 10px;
 }
-.hero-guide h2 {
+.hero-guide h2,
+.hero-carousel h2 {
   color: #fff;
   font-size: clamp(1.4rem, 2.5vw, 2rem);
-  margin-bottom: 18px;
+  margin-bottom: 0;
+}
+.hero-panel-close {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease,
+    border-color 0.2s ease;
+}
+.hero-panel-close:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
+  transform: translateY(-1px);
 }
 .guide-cards {
   display: flex;
@@ -721,6 +760,98 @@ main {
 }
 .guide-link-btn-secondary:hover {
   background: rgba(255, 255, 255, 0.14);
+}
+.hero-tip-toggle-row {
+  margin-top: 18px;
+}
+.hero-tip-toggle {
+  background: none;
+  border: none;
+  color: var(--amber-lt);
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 2px;
+}
+.hero-tip-toggle:hover {
+  color: #fff;
+}
+.carousel-shell {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.carousel-viewport {
+  overflow: hidden;
+  border-radius: 20px;
+}
+.carousel-track {
+  display: flex;
+  transition: transform 0.38s ease;
+  will-change: transform;
+}
+.carousel-slide {
+  flex: 0 0 100%;
+  display: block;
+  padding: 0;
+}
+.carousel-slide img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.carousel-nav {
+  width: 42px;
+  height: 42px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 1.4rem;
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
+}
+.carousel-nav:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.16);
+}
+.carousel-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.carousel-dot {
+  width: 10px;
+  height: 10px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
+}
+.carousel-dot.is-active {
+  background: var(--amber);
+  transform: scale(1.1);
+}
+.hero-art.is-collapsed {
+  min-height: 0;
+  padding: 0;
+}
+.hero-art.is-collapsed .blob,
+.hero-art.is-collapsed .hero-guide,
+.hero-art.is-collapsed .hero-carousel {
+  display: none;
 }
 
 /* ── Listings section ────────────────────────────────────────────── */
@@ -1655,10 +1786,25 @@ main {
   .hero-art {
     margin-top: 12px;
     min-height: auto;
+    padding: 0;
   }
   .hero-guide {
     width: 100%;
     padding: 22px;
+  }
+  .hero-carousel {
+    width: 100%;
+    padding: 22px;
+    display: none !important;
+  }
+  .hero-tip-toggle-row {
+    margin-top: 14px;
+  }
+  .carousel-shell {
+    grid-template-columns: 1fr;
+  }
+  .carousel-nav {
+    display: none;
   }
   .search-row input,
   .search-row select {

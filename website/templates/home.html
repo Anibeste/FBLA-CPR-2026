@@ -98,13 +98,40 @@ Businesses{% endblock %} {% block content %}
         <button type="submit" class="btn-primary">Search</button>
       </div>
     </form>
+    <div class="hero-tip-toggle-row">
+      <button
+        type="button"
+        class="hero-tip-toggle"
+        data-show-home-tips
+        hidden
+      >
+        Show tips for new users
+      </button>
+    </div>
   </div>
-  <div class="hero-art">
+  <div
+    class="hero-art"
+    data-home-onboarding
+    data-default-dismissed="{{ 'true' if user.is_authenticated else 'false' }}"
+    data-authenticated="{{ 'true' if user.is_authenticated else 'false' }}"
+  >
     <div class="blob blob1"></div>
     <div class="blob blob2"></div>
     <div class="hero-guide">
-      <p class="guide-kicker">First steps</p>
-      <h2>New here? Start with these three moves.</h2>
+      <div class="hero-panel-top">
+        <div>
+          <p class="guide-kicker">First steps</p>
+          <h2>New here? Start with these three moves.</h2>
+        </div>
+        <button
+          type="button"
+          class="hero-panel-close"
+          aria-label="Dismiss tips for new users"
+          data-hide-home-tips
+        >
+          ×
+        </button>
+      </div>
       <div class="guide-cards">
         <article class="guide-card">
           <span class="guide-step">1</span>
@@ -144,6 +171,40 @@ Businesses{% endblock %} {% block content %}
         </article>
         {% endif %}
       </div>
+    </div>
+    <div class="hero-carousel" hidden>
+      <div class="carousel-shell">
+        <button
+          type="button"
+          class="carousel-nav"
+          aria-label="Previous image"
+          data-carousel-prev
+        >
+          ‹
+        </button>
+        <div class="carousel-viewport">
+          <div class="carousel-track" data-carousel-track>
+            {% for image in carousel_images %}
+            {% set image_name = image.rsplit('/', 1)[-1].rsplit('.', 1)[0] %}
+            <figure class="carousel-slide">
+              <img
+                src="{{ url_for('static', filename=image) }}"
+                alt="{{ image_name.replace('-', ' ').replace('_', ' ').title() }}"
+              />
+            </figure>
+            {% endfor %}
+          </div>
+        </div>
+        <button
+          type="button"
+          class="carousel-nav"
+          aria-label="Next image"
+          data-carousel-next
+        >
+          ›
+        </button>
+      </div>
+      <div class="carousel-dots" data-carousel-dots></div>
     </div>
   </div>
 </section>
@@ -247,5 +308,6 @@ Businesses{% endblock %} {% block content %}
 </section>
 <!-- AI Q&A widget (home-only): placeholder root and client script -->
 <div id="ai-widget-root"></div>
+<script src="{{ url_for('static', filename='js/home.js') }}"></script>
 <script src="{{ url_for('static', filename='js/widget.js') }}"></script>
 {% endblock %}

@@ -92,6 +92,21 @@ def is_favorited(business_id):
         user_id=current_user.id, business_id=business_id).first() is not None
 
 
+def load_home_carousel_images():
+    """Return carousel image paths from the static carousel-images folder."""
+    carousel_dir = Path(current_app.static_folder) / "carousel-images"
+    if not carousel_dir.exists():
+        return []
+
+    allowed_exts = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
+    images = [
+        f"carousel-images/{path.name}"
+        for path in sorted(carousel_dir.iterdir())
+        if path.is_file() and path.suffix.lower() in allowed_exts
+    ]
+    return images
+
+
 def load_ai_system_prompt():
     """Load the shared AI system prompt from the repo root.
     
@@ -186,6 +201,7 @@ def home():
         businesses=businesses, categories=CATEGORIES,
         q=q, category=category, sort=sort, fav_ids=fav_ids,
         rating_min=rating_min, rating_max=rating_max,
+        carousel_images=load_home_carousel_images(),
     )
 
 
