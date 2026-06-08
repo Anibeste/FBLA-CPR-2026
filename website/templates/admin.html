@@ -280,5 +280,55 @@
     <p class="muted">No reviews to display.</p>
     {% endif %}
   </section>
+
+  <!-- ── Bulk Business Import ── -->
+  <section class="admin-section">
+    <h2>📦 Bulk Business Import</h2>
+    <div class="import-card">
+      <div class="import-intro">
+        <p>Upload a <strong>.json</strong> file to import multiple businesses at once. Each business is approved immediately and given a stub owner account. Seed reviews can be included to pre-populate ratings.</p>
+        <a href="#import-schema" class="import-schema-toggle" id="schemaToggle">Show expected JSON format ▾</a>
+      </div>
+
+      <!-- Schema reference (collapsed by default) -->
+      <div id="import-schema" class="import-schema hidden">
+        <pre><code>[
+  {
+    "name":        "Acme Bakery",           <span class="schema-comment">// required</span>
+    "category":    "Food &amp; Drink",          <span class="schema-comment">// required — see valid values below</span>
+    "description": "Great sourdough.",      <span class="schema-comment">// optional</span>
+    "address":     "123 Main St, City, ST", <span class="schema-comment">// optional</span>
+    "phone":       "555-123-4567",          <span class="schema-comment">// optional</span>
+    "website":     "https://acme.com",      <span class="schema-comment">// optional</span>
+    "tags":        "bakery, bread, coffee", <span class="schema-comment">// optional; comma-separated</span>
+    "reviews": [                            <span class="schema-comment">// optional; seeds avg rating</span>
+      { "rating": 5, "body": "Amazing!" },
+      { "rating": 4, "body": "Really good." }
+    ]
+  }
+]</code></pre>
+        <p class="import-cats"><strong>Valid categories:</strong> Food &amp; Drink · Retail · Services · Health &amp; Beauty · Entertainment · Education · Home &amp; Garden · Other</p>
+      </div>
+
+      <!-- Upload form -->
+      <form id="importForm" class="import-form">
+        <label class="import-file-label" for="jsonFile">
+          <span class="import-file-icon">📂</span>
+          <span id="fileLabel">Choose JSON file…</span>
+          <input type="file" id="jsonFile" accept=".json" required>
+        </label>
+        <button type="submit" class="btn-primary" id="importBtn">Import Businesses</button>
+      </form>
+
+      <!-- Progress / results -->
+      <div id="importProgress" class="import-progress hidden">
+        <div class="import-spinner"></div>
+        <span>Importing…</span>
+      </div>
+
+      <div id="importResults" class="import-results hidden"></div>
+    </div>
+  </section>
+
 </div>
 {% endblock %}

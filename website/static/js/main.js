@@ -91,4 +91,119 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   });
+
+
+  // ── Bulk Import (admin) ──────────────────────────────────────────────────
+  const importForm = document.getElementById("importForm");
+  if (importForm) {
+    const fileInput    = document.getElementById("jsonFile");
+    const fileLabel    = document.getElementById("fileLabel");
+    const fileLabelEl  = document.querySelector(".import-file-label");
+    const importBtn    = document.getElementById("importBtn");
+    const progress     = document.getElementById("importProgress");
+    const results      = document.getElementById("importResults");
+    const schemaToggle = document.getElementById("schemaToggle");
+    const schemaBox    = document.getElementById("import-schema");
+
+    // Schema toggle
+    if (schemaToggle && schemaBox) {
+      schemaToggle.addEventListener("click", (e) => {
+        e.preventDefault();
+        const hidden = schemaBox.classList.toggle("hidden");
+        schemaToggle.textContent = hidden
+          ? "Show expected JSON format ▾"
+          : "Hide JSON format ▴";
+      });
+    }
+
+    // File picker label update
+    fileInput.addEventListener("change", () => {
+      const f = fileInput.files[0];
+      if (f) {
+        fileLabel.textContent = f.name;
+        fileLabelEl.classList.add("has-file");
+      } else {
+        fileLabel.textContent = "Choose JSON file…";
+        fileLabelEl.classList.remove("has-file");
+      }
+      results.classList.add("hidden");
+    });
+
+    // Form submit — AJAX POST with CSRF
+    importForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      // UI: show spinner, hide old results
+      importBtn.disabled = true;
+      progress.classList.remove("hidden");
+      results.classList.add("hidden");
+      results.className = "import-results hidden";
+
+      const fd = new FormData();
+      fd.append("json_file", file);
+      fd.append("csrf_token", csrfToken);
+
+      try {
+        const resp = await fetch("/admin/import_businesses", {
+          method: "POST",
+          headers: { ...(csrfToken ? { "X-CSRFToken": csrfToken } : {}) },
+          body: fd,
+        });
+        const data = await resp.json();
+
+        progress.classList.add("hidden");
+        results.classList.remove("hidden");
+
+        if (!resp.ok) {
+          // Hard error from server
+          results.classList.add("error");
+          results.innerHTML = `<h4>❌ Import Failed</h4><p>${data.error || "Unknown error"}</p>`;
+        } else {
+          // Determine tone: all good, partial, or all failed
+          const tone = data.errors > 0 || data.skipped > 0 ? "partial" : "success";
+          results.classList.add(tone);
+
+          let html = `
+            <h4>${tone === "success" ? "✅ Import Complete" : "⚠️ Import Finished with Notices"}</h4>
+            <div class="import-stat-row">
+              <div class="import-stat">
+                <span class="import-stat-num">${data.imported}</span>
+                <span>imported</span>
+              </div>
+              <div class="import-stat">
+                <span class="import-stat-num">${data.skipped}</span>
+                <span>skipped (duplicates)</span>
+              </div>
+              <div class="import-stat">
+                <span class="import-stat-num">${data.errors}</span>
+                <span>errors</span>
+              </div>
+            </div>`;
+
+          if (data.skipped_names && data.skipped_names.length) {
+            html += `<p><strong>Skipped (already exist):</strong></p>
+              <ul>${data.skipped_names.map(n => `<li>${n}</li>`).join("")}</ul>`;
+          }
+          if (data.error_details && data.error_details.length) {
+            html += `<p style="margin-top:10px"><strong>Errors:</strong></p>
+              <ul>${data.error_details.map(e => `<li>${e}</li>`).join("")}</ul>`;
+          }
+          if (data.imported > 0) {
+            html += `<p style="margin-top:12px"><a href="/" style="font-weight:700">→ View imported businesses on the home page</a></p>`;
+          }
+          results.innerHTML = html;
+        }
+      } catch (err) {
+        progress.classList.add("hidden");
+        results.classList.remove("hidden");
+        results.classList.add("error");
+        results.innerHTML = `<h4>❌ Network Error</h4><p>Could not reach the server. Please try again.</p>`;
+      }
+
+      importBtn.disabled = false;
+    });
+  }
+
 });
