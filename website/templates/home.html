@@ -99,12 +99,51 @@ Businesses{% endblock %} {% block content %}
       </div>
     </form>
   </div>
-  <div class="hero-art" aria-hidden="true">
+  <div class="hero-art">
     <div class="blob blob1"></div>
     <div class="blob blob2"></div>
-    <div class="hero-icons">
-      <span>🍕</span><span>✂️</span><span>🛍️</span><span>💪</span
-      ><span>📚</span>
+    <div class="hero-guide">
+      <p class="guide-kicker">First steps</p>
+      <h2>New here? Start with these three moves.</h2>
+      <div class="guide-cards">
+        <article class="guide-card">
+          <span class="guide-step">1</span>
+          <h3>Search a business</h3>
+          <p>Type a name, service, or category into the search bar to begin.</p>
+        </article>
+        <article class="guide-card">
+          <span class="guide-step">2</span>
+          <h3>Refine your results</h3>
+          <p>Use filters and sort options to narrow the list to what matters.</p>
+        </article>
+        <article class="guide-card">
+          <span class="guide-step">3</span>
+          <h3>Open and save</h3>
+          <p>View details, read reviews, and save favorites when you find a match.</p>
+        </article>
+        {% if user.is_authenticated %}
+        <article class="guide-card guide-card-feature">
+          <span class="guide-step">4</span>
+          <h3>Use members-only features</h3>
+          <p>Visit your profile to save favorites, post reviews, and see personalized recommendations.</p>
+          <ul class="feature-list">
+            <li>Save businesses to your favorites</li>
+            <li>Leave and update reviews</li>
+            <li>Open your profile to manage your activity</li>
+          </ul>
+        </article>
+        {% else %}
+        <article class="guide-card guide-card-feature">
+          <span class="guide-step">4</span>
+          <h3>Unlock more features</h3>
+          <p>Log in or sign up to save favorites, leave reviews, and get a personalized profile.</p>
+          <div class="guide-actions">
+            <a href="{{ url_for('auth.login') }}" class="guide-link-btn">Log In</a>
+            <a href="{{ url_for('auth.sign_up') }}" class="guide-link-btn guide-link-btn-secondary">Sign Up</a>
+          </div>
+        </article>
+        {% endif %}
+      </div>
     </div>
   </div>
 </section>

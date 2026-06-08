@@ -261,6 +261,11 @@ img {
   bottom: 0;
   width: 100%;
   padding: 12px 24px;
+  z-index: 1100;
+}
+main {
+  position: relative;
+  z-index: 1;
 }
 .footer-inner {
   max-width: 1280px;
@@ -573,10 +578,10 @@ img {
   padding: 13px 28px;
 }
 
-/* Hero art */
+/* Hero guide */
 .hero-art {
   position: relative;
-  height: 220px;
+  min-height: 260px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -601,42 +606,121 @@ img {
   bottom: -20px;
   left: 20px;
 }
-.hero-icons {
-  font-size: 2.5rem;
-  display: flex;
-  gap: 20px;
-  flex-wrap: wrap;
-  justify-content: center;
+.hero-guide {
   position: relative;
   z-index: 1;
+  width: min(100%, 540px);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 24px;
+  padding: 28px;
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(12px);
 }
-.hero-icons span {
-  animation: float 3s ease-in-out infinite;
+.guide-kicker {
   display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--amber-lt);
+  margin-bottom: 10px;
 }
-.hero-icons span:nth-child(1) {
-  animation-delay: 0s;
+.hero-guide h2 {
+  color: #fff;
+  font-size: clamp(1.4rem, 2.5vw, 2rem);
+  margin-bottom: 18px;
 }
-.hero-icons span:nth-child(2) {
-  animation-delay: 0.4s;
+.guide-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
-.hero-icons span:nth-child(3) {
-  animation-delay: 0.8s;
+.guide-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px 14px;
+  align-items: start;
+  padding: 16px 18px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
 }
-.hero-icons span:nth-child(4) {
-  animation-delay: 1.2s;
+.guide-step {
+  grid-row: span 2;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--amber);
+  color: var(--navy);
+  font-family: "Syne", sans-serif;
+  font-weight: 800;
+  box-shadow: 0 10px 24px rgba(245, 158, 11, 0.25);
 }
-.hero-icons span:nth-child(5) {
-  animation-delay: 1.6s;
+.guide-card h3 {
+  color: #fff;
+  font-size: 1rem;
 }
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
+.guide-card p {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.95rem;
+}
+.guide-card-feature {
+  padding-bottom: 18px;
+}
+.feature-list {
+  grid-column: 2;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin-top: 2px;
+}
+.feature-list li {
+  position: relative;
+  padding-left: 16px;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.92rem;
+}
+.feature-list li::before {
+  content: "•";
+  position: absolute;
+  left: 0;
+  color: var(--amber-lt);
+  font-weight: 800;
+}
+.guide-actions {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+.guide-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--amber);
+  color: var(--navy);
+  font-weight: 700;
+  text-decoration: none !important;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+.guide-link-btn:hover {
+  background: var(--amber-lt);
+  transform: translateY(-1px);
+}
+.guide-link-btn-secondary {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.guide-link-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.14);
 }
 
 /* ── Listings section ────────────────────────────────────────────── */
@@ -1569,7 +1653,12 @@ img {
     padding: 48px 24px 60px;
   }
   .hero-art {
-    display: none;
+    margin-top: 12px;
+    min-height: auto;
+  }
+  .hero-guide {
+    width: 100%;
+    padding: 22px;
   }
   .search-row input,
   .search-row select {
