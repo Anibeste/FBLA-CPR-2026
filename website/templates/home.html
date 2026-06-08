@@ -223,6 +223,7 @@ Businesses{% endblock %} {% block content %}
       {% endif %}
     </div>
     <div class="export-controls">
+      <a href="{{ url_for('views.report', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max) }}" class="btn-ghost">📊 View Report</a>
       <a href="{{ url_for('views.export', format='json', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max) }}" class="btn-ghost">📥 Export JSON</a>
       <a href="{{ url_for('views.export', format='csv', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max) }}" class="btn-ghost">📥 Export CSV</a>
       <a href="{{ url_for('views.export', format='xlsx', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max) }}" class="btn-ghost">📥 Export Excel</a>

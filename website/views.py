@@ -804,3 +804,304 @@ def admin_delete_user(uid):
     db.session.commit()
     flash(f"User {user_email} and all associated data permanently deleted.", category="success")
     return redirect(url_for("views.admin"))
+
+
+# ─── Analysis Report ─────────────────────────────────────────────────────────
+
+@views.route("/report")
+def report():
+    """Full analysis report page for the current filtered set of businesses.
+    
+    Computes summary stats, category breakdowns, rating distributions,
+    top-ranked businesses, and review activity — all respecting the same
+    search/filter params as the home page.
+    """
+    q          = request.args.get("q", "").strip()
+    category   = request.args.get("category", "")
+    sort       = request.args.get("sort", "newest")
+    rating_min = request.args.get("rating_min", "")
+    rating_max = request.args.get("rating_max", "")
+
+    # ── Same filtering logic as home / export ──
+    query = Business.query.filter_by(status="approved")
+    if q:
+        like = f"%{q}%"
+        query = query.join(User).filter(
+            or_(Business.name.ilike(like),
+                Business.description.ilike(like),
+                Business.tags.ilike(like),
+                Business.category.ilike(like))
+        )
+    if category:
+        query = query.filter_by(category=category)
+
+    businesses = query.all()
+
+    def parse_rating(v):
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return None
+
+    rmin = parse_rating(rating_min)
+    rmax = parse_rating(rating_max)
+    if rmin is not None:
+        businesses = [b for b in businesses if b.avg_rating >= rmin]
+    if rmax is not None:
+        businesses = [b for b in businesses if b.avg_rating <= rmax]
+
+    # ── Summary stats ──
+    total_businesses = len(businesses)
+    all_reviews      = [r for b in businesses for r in b.reviews]
+    total_reviews    = len(all_reviews)
+    all_ratings      = [r.rating for r in all_reviews]
+    avg_rating_global = round(sum(all_ratings) / len(all_ratings), 2) if all_ratings else 0
+    total_deals      = sum(len(b.deals) for b in businesses)
+    total_favorites  = sum(len(b.favorites) for b in businesses)
+
+    # ── Category breakdown ──
+    from collections import Counter, defaultdict
+    cat_counts   = Counter(b.category for b in businesses)
+    cat_ratings  = defaultdict(list)
+    for b in businesses:
+        if b.reviews:
+            cat_ratings[b.category].append(b.avg_rating)
+    cat_avg_ratings = {
+        cat: round(sum(vals) / len(vals), 2)
+        for cat, vals in cat_ratings.items()
+    }
+
+    # ── Rating distribution (1-5) ──
+    rating_dist = Counter(r.rating for r in all_reviews)
+    rating_dist_list = [rating_dist.get(i, 0) for i in range(1, 6)]
+
+    # ── Top 5 by rating (min 1 review) ──
+    top_rated = sorted(
+        [b for b in businesses if b.review_count > 0],
+        key=lambda b: (b.avg_rating, b.review_count), reverse=True
+    )[:5]
+
+    # ── Most reviewed ──
+    most_reviewed = sorted(businesses, key=lambda b: b.review_count, reverse=True)[:5]
+
+    # ── Most favorited ──
+    most_favorited = sorted(businesses, key=lambda b: len(b.favorites), reverse=True)[:5]
+
+    # ── Most active deals ──
+    most_deals = sorted(businesses, key=lambda b: len(b.deals), reverse=True)[:5]
+
+    # ── Review activity by rating bucket ──
+    five_star   = sum(1 for r in all_ratings if r == 5)
+    four_star   = sum(1 for r in all_ratings if r == 4)
+    three_star  = sum(1 for r in all_ratings if r == 3)
+    two_star    = sum(1 for r in all_ratings if r == 2)
+    one_star    = sum(1 for r in all_ratings if r == 1)
+
+    # ── Category labels + counts for charts (sorted by count) ──
+    cat_sorted = sorted(cat_counts.items(), key=lambda x: x[1], reverse=True)
+    cat_labels = [c[0] for c in cat_sorted]
+    cat_values = [c[1] for c in cat_sorted]
+    cat_avg_list = [cat_avg_ratings.get(c, 0) for c in cat_labels]
+
+    return render_template(
+        "report.html",
+        user=current_user,
+        now=datetime.utcnow(),
+        q=q, category=category, sort=sort,
+        rating_min=rating_min, rating_max=rating_max,
+        total_businesses=total_businesses,
+        total_reviews=total_reviews,
+        avg_rating_global=avg_rating_global,
+        total_deals=total_deals,
+        total_favorites=total_favorites,
+        top_rated=top_rated,
+        most_reviewed=most_reviewed,
+        most_favorited=most_favorited,
+        most_deals=most_deals,
+        cat_labels=cat_labels,
+        cat_values=cat_values,
+        cat_avg_list=cat_avg_list,
+        rating_dist_list=rating_dist_list,
+        five_star=five_star, four_star=four_star,
+        three_star=three_star, two_star=two_star, one_star=one_star,
+    )
+
+
+# ─── Bulk Business Import (Admin only) ───────────────────────────────────────
+
+@views.route("/admin/import_businesses", methods=["POST"])
+@login_required
+def import_businesses():
+    """Bulk-import businesses from a JSON file upload (admin only).
+
+    Expected JSON format — an array of business objects:
+    [
+      {
+        "name":        "Acme Bakery",          // required
+        "category":    "Food & Drink",          // required; must match a known category
+        "description": "Great sourdough.",      // optional
+        "address":     "123 Main St",           // optional
+        "phone":       "555-123-4567",          // optional
+        "website":     "https://acme.com",      // optional
+        "tags":        "bakery, bread, coffee", // optional; comma-separated
+        "reviews": [                            // optional; list of seed reviews
+          { "rating": 5, "body": "Amazing!" },
+          { "rating": 4, "body": "Really good." }
+        ]
+      },
+      ...
+    ]
+
+    Behaviour:
+      - Each business gets its own auto-generated owner User account
+        (email: import_<slug>@bizboost.internal, not loginable).
+      - Businesses are set to 'approved' and owner marked verified immediately.
+      - Duplicate detection: if a Business with the same name (case-insensitive)
+        already exists it is skipped and reported.
+      - Reviews in the payload are attached to a shared sentinel customer account
+        (import_reviewer@bizboost.internal) so avg_rating is populated.
+      - Returns a JSON summary: { imported, skipped, errors, skipped_names }
+    """
+    if not current_user.is_admin:
+        return jsonify({"error": "Admins only."}), 403
+
+    file = request.files.get("json_file")
+    if not file or file.filename == "":
+        return jsonify({"error": "No file uploaded."}), 400
+    if not file.filename.lower().endswith(".json"):
+        return jsonify({"error": "Only .json files are accepted."}), 400
+
+    # ── Parse JSON ──
+    try:
+        raw = file.read().decode("utf-8")
+        records = json.loads(raw)
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return jsonify({"error": f"Invalid JSON: {exc}"}), 400
+
+    if not isinstance(records, list):
+        return jsonify({"error": "JSON must be an array of business objects."}), 400
+
+    # ── Valid categories (mirrors CATEGORIES constant) ──
+    valid_categories = {c.lower(): c for c in CATEGORIES}
+
+    # ── Ensure a shared sentinel reviewer account exists ──
+    # All seed reviews are posted by this internal account so real customers
+    # aren't fabricated and the user table stays clean.
+    REVIEWER_EMAIL = "import_reviewer@bizboost.internal"
+    reviewer = User.query.filter_by(email=REVIEWER_EMAIL).first()
+    if not reviewer:
+        reviewer = User(
+            email        = REVIEWER_EMAIL,
+            first_name   = "BizBoost",
+            last_name    = "Reviewer",
+            password     = "!unusable",       # cannot be used to log in
+            account_type = "customer",
+            is_verified  = True,
+            is_active_acct = True,
+        )
+        db.session.add(reviewer)
+        db.session.flush()
+
+    # ── Build a set of existing business names (lowercase) for dupe detection ──
+    existing_names = {
+        b.name.strip().lower()
+        for b in Business.query.with_entities(Business.name).all()
+    }
+
+    imported      = 0
+    skipped       = 0
+    errors        = 0
+    skipped_names = []
+    error_details = []
+
+    for idx, rec in enumerate(records):
+        if not isinstance(rec, dict):
+            errors += 1
+            error_details.append(f"Record {idx}: not an object, skipped.")
+            continue
+
+        name = (rec.get("name") or "").strip()
+        if not name:
+            errors += 1
+            error_details.append(f"Record {idx}: missing 'name', skipped.")
+            continue
+
+        # Duplicate check
+        if name.lower() in existing_names:
+            skipped += 1
+            skipped_names.append(name)
+            continue
+
+        # Category normalisation — accept loose casing
+        raw_cat = (rec.get("category") or "Other").strip()
+        category = valid_categories.get(raw_cat.lower(), "Other")
+
+        # ── Create a stub owner User for this business ──
+        # Email is deterministic so re-running the import won't create dupes.
+        slug = "".join(c if c.isalnum() else "_" for c in name.lower())[:40]
+        owner_email = f"import_{slug}@bizboost.internal"
+        owner = User.query.filter_by(email=owner_email).first()
+        if not owner:
+            owner = User(
+                email        = owner_email,
+                first_name   = name,
+                last_name    = "Business",
+                password     = "!unusable",
+                account_type = "business",
+                is_verified  = True,
+                is_active_acct = True,
+            )
+            db.session.add(owner)
+            db.session.flush()
+
+        # ── Create Business record ──
+        biz = Business(
+            user_id     = owner.id,
+            name        = name,
+            category    = category,
+            description = (rec.get("description") or "").strip() or None,
+            address     = (rec.get("address") or "").strip() or None,
+            phone       = (rec.get("phone") or "").strip() or None,
+            website     = (rec.get("website") or "").strip() or None,
+            tags        = (rec.get("tags") or "").strip() or None,
+            status      = "approved",
+        )
+        db.session.add(biz)
+        db.session.flush()   # get biz.id before adding reviews
+
+        # ── Seed reviews if provided ──
+        seed_reviews = rec.get("reviews") or []
+        if isinstance(seed_reviews, list):
+            for rv in seed_reviews:
+                if not isinstance(rv, dict):
+                    continue
+                try:
+                    rating = int(rv.get("rating", 0))
+                except (TypeError, ValueError):
+                    continue
+                if rating < 1 or rating > 5:
+                    continue
+                body = (rv.get("body") or "").strip()[:1000]
+                db.session.add(Review(
+                    business_id = biz.id,
+                    user_id     = reviewer.id,
+                    rating      = rating,
+                    body        = body or None,
+                ))
+
+        existing_names.add(name.lower())   # prevent intra-batch dupes
+        imported += 1
+
+    try:
+        db.session.commit()
+    except Exception as exc:
+        db.session.rollback()
+        return jsonify({"error": f"Database error during commit: {exc}"}), 500
+
+    return jsonify({
+        "imported":      imported,
+        "skipped":       skipped,
+        "errors":        errors,
+        "skipped_names": skipped_names,
+        "error_details": error_details,
+    })
