@@ -109,7 +109,23 @@
         <h2>Reviews</h2>
 
         {% if user.is_authenticated and user.account_type == 'customer' %}
-        <div class="review-form-box">
+        {% if not user_review %}
+        <button
+          type="button"
+          class="btn-primary review-launch-btn"
+          data-review-editor-open="review-editor"
+          aria-controls="review-editor"
+          aria-expanded="false"
+        >
+          Leave a Review
+        </button>
+        {% endif %}
+        <div
+          class="review-form-box review-editor-box"
+          id="review-editor"
+          data-review-editor
+          hidden
+        >
           <h3>
             {% if user_review %}Update your review{% else %}Leave a review{%
             endif %}
@@ -117,26 +133,36 @@
           <form
             action="{{ url_for('views.post_review', biz_id=biz.id) }}"
             method="POST"
+            class="review-editor-form"
           >
             <div class="star-picker" role="radiogroup" aria-label="Star rating">
-                {% for i in range(5, 0, -1) %}
-                <input
-                  type="radio"
-                  name="rating"
-                  id="star{{ i }}"
-                  value="{{ i }}"
-                  {% if user_review and user_review.rating == i %}checked{% endif %}
-                  required
-                />
-                <label for="star{{ i }}" title="{{ i }} star{% if i > 1 %}s{% endif %}">★</label>
+              {% for i in range(5, 0, -1) %}
+              <input
+                type="radio"
+                name="rating"
+                id="star{{ i }}"
+                value="{{ i }}"
+                {% if user_review and user_review.rating == i %}checked{% endif %}
+                required
+              />
+              <label
+                for="star{{ i }}"
+                title="{{ i }} star{% if i > 1 %}s{% endif %}"
+                >★</label
+              >
               {% endfor %}
             </div>
-            <textarea name="body" placeholder="Share your experience…" rows="3">
-{{ user_review.body if user_review else '' }}</textarea
-            >
+            <textarea
+              name="body"
+              placeholder="Share your experience…"
+              rows="5"
+            >{{ user_review.body if user_review else '' }}</textarea>
             <div class="review-form-actions">
               <button type="submit" class="btn-primary">
-                {% if user_review %}Update{% else %}Post Review{% endif %}
+                {% if user_review %}Update Review{% else %}Post Review{% endif %}
+              </button>
+              <button type="button" class="btn-ghost" data-review-editor-close>
+                Cancel
               </button>
             </div>
           </form>
@@ -144,7 +170,7 @@
           <form
             action="{{ url_for('views.delete_review', review_id=user_review.id) }}"
             method="POST"
-            style="display: inline"
+            class="review-delete-form"
           >
             <button
               type="submit"
@@ -186,6 +212,18 @@
             <p>{{ review.body }}</p>
             {% endif %} {% if user.is_authenticated and (user.is_admin or
             user.id == review.user_id) %}
+            {% if user.id == review.user_id %}
+            <div class="review-actions">
+              <button
+                type="button"
+                class="btn-ghost review-edit-btn"
+                data-review-editor-open="review-editor"
+                aria-controls="review-editor"
+                aria-expanded="false"
+              >
+                Edit Review
+              </button>
+            {% endif %}
             <form
               action="{{ url_for('views.delete_review', review_id=review.id) }}"
               method="POST"
@@ -199,6 +237,9 @@
                 ✕ Remove
               </button>
             </form>
+            {% if user.id == review.user_id %}
+            </div>
+            {% endif %}
             {% endif %}
           </div>
           {% endfor %}
@@ -253,4 +294,48 @@
     {% endif %}
   </div>
 </div>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const editor = document.querySelector("[data-review-editor]");
+    if (!editor) return;
+
+    const openButtons = document.querySelectorAll(
+      '[data-review-editor-open="review-editor"]'
+    );
+    const closeButtons = editor.querySelectorAll("[data-review-editor-close]");
+    const firstRating = editor.querySelector('input[name="rating"]');
+    const bodyField = editor.querySelector('textarea[name="body"]');
+
+    const openEditor = () => {
+      editor.hidden = false;
+      openButtons.forEach((btn) => btn.setAttribute("aria-expanded", "true"));
+      editor.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      setTimeout(() => {
+        const checked = editor.querySelector('input[name="rating"]:checked');
+        (checked || firstRating || bodyField)?.focus();
+      }, 0);
+    };
+
+    const closeEditor = () => {
+      editor.hidden = true;
+      openButtons.forEach((btn) => btn.setAttribute("aria-expanded", "false"));
+    };
+
+    openButtons.forEach((btn) => {
+      btn.addEventListener("click", openEditor);
+    });
+
+    closeButtons.forEach((btn) => {
+      btn.addEventListener("click", closeEditor);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !editor.hidden) {
+        closeEditor();
+      }
+    });
+  });
+</script>
 {% endblock %}

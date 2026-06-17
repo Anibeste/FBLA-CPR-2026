@@ -1143,8 +1143,27 @@ main {
 .reviews-section .review-form-box {
   background: var(--gray-50);
   border-radius: 12px;
-  padding: 20px;
+  padding: 24px;
   margin-bottom: 24px;
+}
+.review-editor-box {
+  width: min(100%, 720px);
+  margin: 0 auto 24px;
+  box-sizing: border-box;
+  border: 1px solid var(--gray-200);
+}
+.review-launch-btn {
+  margin-bottom: 20px;
+}
+.review-editor-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.review-editor-form textarea {
+  width: 100%;
+  min-height: 140px;
+  resize: vertical;
 }
 .star-picker {
   display: flex;
@@ -1171,6 +1190,16 @@ main {
   display: flex;
   gap: 10px;
   margin-top: 12px;
+  flex-wrap: wrap;
+}
+.review-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.review-delete-form {
+  display: inline;
 }
 .review-cta {
   background: var(--gray-50);
