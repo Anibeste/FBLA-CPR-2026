@@ -412,11 +412,13 @@ main {
   border: 1.5px solid var(--gray-200);
   background: var(--white);
   color: var(--gray-600);
+  font: inherit;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-weight: 600;
   text-decoration: none;
+  cursor: pointer;
   transition: var(--transition);
 }
 .pagination-page:hover {
@@ -424,14 +426,18 @@ main {
   color: var(--gray-800);
   text-decoration: none;
 }
-.pagination-page.active {
-  background: var(--amber);
-  color: var(--navy);
-  border-color: var(--amber);
+.pagination-page:disabled {
+  opacity: 0.45;
+  pointer-events: none;
 }
 .pagination-page.disabled {
   opacity: 0.45;
   pointer-events: none;
+}
+.pagination-page.active {
+  background: var(--amber);
+  color: var(--navy);
+  border-color: var(--amber);
 }
 
 .btn-ghost-danger {

@@ -27,14 +27,23 @@
   </div>
 
   <!-- Business Verification Section: Review and approve/reject new business listings -->
-  <section class="admin-section">
+  <section
+    class="admin-section"
+    data-admin-pagination
+    data-admin-page-size="{{ pending_biz_page_size }}"
+    data-admin-total-items="{{ pending_biz_total }}"
+  >
     <h2>🏪 Pending Business Verifications</h2>
     {% if pending_biz %}
     <!-- Business Cards Grid: Display each pending business with details and actions -->
-    <div class="admin-cards">
+    <div class="admin-cards" data-admin-pagination-items>
       {% for biz in pending_biz %}
       <!-- Individual Business Card: Shows business info and approval/rejection buttons -->
-      <div class="admin-card">
+      <div
+        class="admin-card"
+        data-admin-pagination-item
+        {% if loop.index0 >= pending_biz_page_size %}hidden{% endif %}
+      >
         <!-- Business Header: Logo and basic info -->
         <div class="admin-card-header">
           {% if biz.logo_url %}
@@ -118,46 +127,24 @@
     {% if pending_biz_total_pages > 1 %}
     <div class="pagination-bar">
       <span class="pagination-info">
-        Showing {{ pending_biz_start }}-{{ pending_biz_end }} of {{ pending_biz_total }}
+        Showing <span data-admin-pagination-info>{{ 1 if pending_biz_total else 0 }}-{{ pending_biz_first_count }}</span> of {{ pending_biz_total }}
       </span>
-      <div class="pagination-links" aria-label="Pending business pages">
-        {% if pending_biz_has_prev %}
-        <a
-          class="pagination-page"
-          data-preserve-scroll
-          href="{{ url_for('views.admin', pending_page=pending_biz_page - 1, users_page=all_users_page, reviews_page=flagged_reviews_page) }}"
-        >
+      <div class="pagination-links" aria-label="Pending business pages" data-admin-pagination-controls>
+        <button type="button" class="pagination-page" data-admin-pagination-prev>
           Previous
-        </a>
-        {% else %}
-        <span class="pagination-page disabled">Previous</span>
-        {% endif %}
-
+        </button>
         {% for page_num in pending_biz_page_numbers %}
-        {% if page_num == pending_biz_page %}
-        <span class="pagination-page active">{{ page_num }}</span>
-        {% else %}
-        <a
-          class="pagination-page"
-          data-preserve-scroll
-          href="{{ url_for('views.admin', pending_page=page_num, users_page=all_users_page, reviews_page=flagged_reviews_page) }}"
+        <button
+          type="button"
+          class="pagination-page {% if page_num == 1 %}active{% endif %}"
+          data-admin-pagination-page="{{ page_num }}"
         >
           {{ page_num }}
-        </a>
-        {% endif %}
+        </button>
         {% endfor %}
-
-        {% if pending_biz_has_next %}
-        <a
-          class="pagination-page"
-          data-preserve-scroll
-          href="{{ url_for('views.admin', pending_page=pending_biz_page + 1, users_page=all_users_page, reviews_page=flagged_reviews_page) }}"
-        >
+        <button type="button" class="pagination-page" data-admin-pagination-next>
           Next
-        </a>
-        {% else %}
-        <span class="pagination-page disabled">Next</span>
-        {% endif %}
+        </button>
       </div>
     </div>
     {% endif %}
@@ -165,7 +152,12 @@
 
   <!-- ── User Management ── -->
   <!-- User Management Section: Table of all users with account control actions -->
-  <section class="admin-section">
+  <section
+    class="admin-section"
+    data-admin-pagination
+    data-admin-page-size="{{ all_users_page_size }}"
+    data-admin-total-items="{{ all_users_total }}"
+  >
     <h2>👥 User Management</h2>
     <!-- User Table: Comprehensive list of all registered users -->
     <div class="admin-table-wrap">
@@ -184,7 +176,11 @@
         <tbody>
           {% for u in all_users %}
           <!-- User Row: Individual user record with conditional styling for inactive accounts -->
-          <tr class="{% if not u.is_active_acct %}row-inactive{% endif %}">
+          <tr
+            class="{% if not u.is_active_acct %}row-inactive{% endif %}"
+            data-admin-pagination-item
+            {% if loop.index0 >= all_users_page_size %}hidden{% endif %}
+          >
             <!-- User Name: Full name with admin badge if applicable -->
             <td>
               {{ u.first_name }} {{ u.last_name }}{% if u.is_admin %}
@@ -256,46 +252,24 @@
     {% if all_users_total_pages > 1 %}
     <div class="pagination-bar">
       <span class="pagination-info">
-        Showing {{ all_users_start }}-{{ all_users_end }} of {{ all_users_total }}
+        Showing <span data-admin-pagination-info>{{ 1 if all_users_total else 0 }}-{{ all_users_first_count }}</span> of {{ all_users_total }}
       </span>
-      <div class="pagination-links" aria-label="User pages">
-        {% if all_users_has_prev %}
-        <a
-          class="pagination-page"
-          data-preserve-scroll
-          href="{{ url_for('views.admin', pending_page=pending_biz_page, users_page=all_users_page - 1, reviews_page=flagged_reviews_page) }}"
-        >
+      <div class="pagination-links" aria-label="User pages" data-admin-pagination-controls>
+        <button type="button" class="pagination-page" data-admin-pagination-prev>
           Previous
-        </a>
-        {% else %}
-        <span class="pagination-page disabled">Previous</span>
-        {% endif %}
-
+        </button>
         {% for page_num in all_users_page_numbers %}
-        {% if page_num == all_users_page %}
-        <span class="pagination-page active">{{ page_num }}</span>
-        {% else %}
-        <a
-          class="pagination-page"
-          data-preserve-scroll
-          href="{{ url_for('views.admin', pending_page=pending_biz_page, users_page=page_num, reviews_page=flagged_reviews_page) }}"
+        <button
+          type="button"
+          class="pagination-page {% if page_num == 1 %}active{% endif %}"
+          data-admin-pagination-page="{{ page_num }}"
         >
           {{ page_num }}
-        </a>
-        {% endif %}
+        </button>
         {% endfor %}
-
-        {% if all_users_has_next %}
-        <a
-          class="pagination-page"
-          data-preserve-scroll
-          href="{{ url_for('views.admin', pending_page=pending_biz_page, users_page=all_users_page + 1, reviews_page=flagged_reviews_page) }}"
-        >
+        <button type="button" class="pagination-page" data-admin-pagination-next>
           Next
-        </a>
-        {% else %}
-        <span class="pagination-page disabled">Next</span>
-        {% endif %}
+        </button>
       </div>
     </div>
     {% endif %}
@@ -303,7 +277,12 @@
 
   <!-- ── Recent Reviews ── -->
   <!-- Review Moderation Section: Recent reviews for content moderation -->
-  <section class="admin-section">
+  <section
+    class="admin-section"
+    data-admin-pagination
+    data-admin-page-size="{{ flagged_reviews_page_size }}"
+    data-admin-total-items="{{ flagged_reviews_total }}"
+  >
     <h2>💬 Recent Reviews (Moderation)</h2>
     {% if flagged_reviews %}
     <!-- Reviews Table: List of recent reviews with moderation actions -->
@@ -323,7 +302,10 @@
         <tbody>
           {% for review in flagged_reviews %}
           <!-- Review Row: Individual review with moderation controls -->
-          <tr>
+          <tr
+            data-admin-pagination-item
+            {% if loop.index0 >= flagged_reviews_page_size %}hidden{% endif %}
+          >
             <!-- Business Link: Clickable link to business detail page -->
             <td>
               <a
@@ -383,46 +365,24 @@
     {% if flagged_reviews_total_pages > 1 %}
     <div class="pagination-bar">
       <span class="pagination-info">
-        Showing {{ flagged_reviews_start }}-{{ flagged_reviews_end }} of {{ flagged_reviews_total }}
+        Showing <span data-admin-pagination-info>{{ 1 if flagged_reviews_total else 0 }}-{{ flagged_reviews_first_count }}</span> of {{ flagged_reviews_total }}
       </span>
-      <div class="pagination-links" aria-label="Review pages">
-        {% if flagged_reviews_has_prev %}
-        <a
-          class="pagination-page"
-          data-preserve-scroll
-          href="{{ url_for('views.admin', pending_page=pending_biz_page, users_page=all_users_page, reviews_page=flagged_reviews_page - 1) }}"
-        >
+      <div class="pagination-links" aria-label="Review pages" data-admin-pagination-controls>
+        <button type="button" class="pagination-page" data-admin-pagination-prev>
           Previous
-        </a>
-        {% else %}
-        <span class="pagination-page disabled">Previous</span>
-        {% endif %}
-
+        </button>
         {% for page_num in flagged_reviews_page_numbers %}
-        {% if page_num == flagged_reviews_page %}
-        <span class="pagination-page active">{{ page_num }}</span>
-        {% else %}
-        <a
-          class="pagination-page"
-          data-preserve-scroll
-          href="{{ url_for('views.admin', pending_page=pending_biz_page, users_page=all_users_page, reviews_page=page_num) }}"
+        <button
+          type="button"
+          class="pagination-page {% if page_num == 1 %}active{% endif %}"
+          data-admin-pagination-page="{{ page_num }}"
         >
           {{ page_num }}
-        </a>
-        {% endif %}
+        </button>
         {% endfor %}
-
-        {% if flagged_reviews_has_next %}
-        <a
-          class="pagination-page"
-          data-preserve-scroll
-          href="{{ url_for('views.admin', pending_page=pending_biz_page, users_page=all_users_page, reviews_page=flagged_reviews_page + 1) }}"
-        >
+        <button type="button" class="pagination-page" data-admin-pagination-next>
           Next
-        </a>
-        {% else %}
-        <span class="pagination-page disabled">Next</span>
-        {% endif %}
+        </button>
       </div>
     </div>
     {% endif %}
