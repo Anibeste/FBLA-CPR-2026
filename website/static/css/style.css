@@ -41,6 +41,7 @@ html {
   scroll-behavior: smooth;
   scrollbar-width: auto;
   scrollbar-color: var(--amber) var(--navy-mid);
+  background: var(--navy);
 }
 
 body {
