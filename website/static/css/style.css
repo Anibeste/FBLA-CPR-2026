@@ -59,7 +59,7 @@ body {
   height: 14px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--navy-mid);
+  background: var(--navy);
   border-left: 1px solid var(--navy);
 }
 ::-webkit-scrollbar-thumb {
