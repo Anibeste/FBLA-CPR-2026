@@ -881,16 +881,35 @@ def admin_delete_user(uid):
 @views.route("/report")
 def report():
     """Full analysis report page for the current filtered set of businesses.
-    
+
     Computes summary stats, category breakdowns, rating distributions,
     top-ranked businesses, and review activity — all respecting the same
-    search/filter params as the home page.
+    search/filter params as the home page. Section visibility is controlled
+    by show_* boolean params (set via the in-page "Customize Report" form)
+    so users can choose which parts of the report are displayed.
     """
     q          = request.args.get("q", "").strip()
     category   = request.args.get("category", "")
     sort       = request.args.get("sort", "newest")
     rating_min = request.args.get("rating_min", "")
     rating_max = request.args.get("rating_max", "")
+
+    # ── Section visibility toggles ──
+    # If this request didn't come from the customize form (no "customized"
+    # marker), default every section to visible — covers first-time visits
+    # and old bookmarked /report links that predate this feature.
+    customized = request.args.get("customized") == "1"
+
+    def show_flag(name):
+        if not customized:
+            return True
+        return request.args.get(name) == "1"
+
+    show_kpi       = show_flag("show_kpi")
+    show_charts    = show_flag("show_charts")
+    show_cat_table = show_flag("show_cat_table")
+    show_rankings  = show_flag("show_rankings")
+    show_cat_chart = show_flag("show_cat_chart")
 
     # ── Same filtering logic as home / export ──
     query = Business.query.filter_by(status="approved")
@@ -979,6 +998,11 @@ def report():
         now=datetime.utcnow(),
         q=q, category=category, sort=sort,
         rating_min=rating_min, rating_max=rating_max,
+        show_kpi=show_kpi,
+        show_charts=show_charts,
+        show_cat_table=show_cat_table,
+        show_rankings=show_rankings,
+        show_cat_chart=show_cat_chart,
         total_businesses=total_businesses,
         total_reviews=total_reviews,
         avg_rating_global=avg_rating_global,

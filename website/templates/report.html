@@ -121,6 +121,62 @@
   }
   .rep-btn-print:hover { background: var(--rep-amber-dk); text-decoration: none; }
 
+  /* ── Customize button + panel ── */
+  .rep-btn-customize {
+    background: rgba(255,255,255,.1);
+    color: rgba(255,255,255,.8);
+    border: 1px solid rgba(255,255,255,.2);
+  }
+  .rep-btn-customize:hover { background: rgba(255,255,255,.18); color: #fff; }
+  .rep-btn-customize.is-active {
+    background: var(--rep-amber);
+    color: var(--rep-ink);
+    border-color: var(--rep-amber);
+  }
+  .rep-customize-panel {
+    margin-top: 16px;
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 12px;
+    padding: 20px 24px;
+  }
+  .rep-customize-panel[hidden] { display: none; }
+  .rep-customize-label {
+    color: rgba(255,255,255,.7);
+    font-size: .82rem;
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+  .rep-customize-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px 20px;
+    margin-bottom: 18px;
+  }
+  .rep-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #fff;
+    font-size: .85rem;
+    cursor: pointer;
+  }
+  .rep-checkbox input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--rep-amber);
+    cursor: pointer;
+  }
+  .rep-customize-actions {
+    display: flex;
+    gap: 10px;
+  }
+  .rep-btn-apply {
+    background: var(--rep-amber);
+    color: var(--rep-ink);
+  }
+  .rep-btn-apply:hover { background: var(--rep-amber-dk); }
+
   /* ── Body wrapper ── */
   .rep-body {
     max-width: 1140px;
@@ -423,9 +479,21 @@
   .rep-empty-icon { font-size: 3rem; margin-bottom: 16px; }
   .rep-empty h3 { font-family: 'Syne', sans-serif; font-size: 1.2rem; margin-bottom: 8px; color: var(--rep-ink); }
 
+  /* ── No sections selected state ── */
+  .rep-none-selected {
+    text-align: center;
+    padding: 60px 40px;
+    color: var(--rep-mid);
+    background: var(--rep-card);
+    border: 1px dashed var(--rep-rule);
+    border-radius: var(--rep-radius);
+  }
+  .rep-none-selected-icon { font-size: 2.5rem; margin-bottom: 14px; }
+  .rep-none-selected h3 { font-family: 'Syne', sans-serif; font-size: 1.1rem; margin-bottom: 8px; color: var(--rep-ink); }
+
   /* ── Print ── */
   @media print {
-    .site-header, .site-footer, .rep-actions, #ai-widget-root, .ai-widget-wrapper { display: none !important; }
+    .site-header, .site-footer, .rep-actions, .rep-customize-panel, #ai-widget-root, .ai-widget-wrapper { display: none !important; }
     .rep-masthead { background: #0f1b2d !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body { background: #fff; }
     .rep-kpi-grid { grid-template-columns: repeat(5, 1fr); }
@@ -483,6 +551,9 @@
       </div>
 
       <div class="rep-actions">
+        <button type="button" class="rep-btn rep-btn-customize" id="repCustomizeToggle">
+          ⚙ Customize Report
+        </button>
         <a href="{{ url_for('views.home', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max) }}" class="rep-btn rep-btn-back">
           ← Back to Results
         </a>
@@ -490,6 +561,50 @@
           🖨 Print / Save PDF
         </button>
       </div>
+
+      <!-- ── Customize panel ── -->
+      <form
+        id="repCustomizeForm"
+        class="rep-customize-panel"
+        hidden
+        method="GET"
+        action="{{ url_for('views.report') }}"
+      >
+        <input type="hidden" name="q" value="{{ q }}">
+        <input type="hidden" name="category" value="{{ category }}">
+        <input type="hidden" name="sort" value="{{ sort }}">
+        <input type="hidden" name="rating_min" value="{{ rating_min }}">
+        <input type="hidden" name="rating_max" value="{{ rating_max }}">
+        <input type="hidden" name="customized" value="1">
+
+        <p class="rep-customize-label">Choose which sections to show:</p>
+        <div class="rep-customize-grid">
+          <label class="rep-checkbox">
+            <input type="checkbox" name="show_kpi" value="1" {% if show_kpi %}checked{% endif %}>
+            <span>At a Glance (KPIs)</span>
+          </label>
+          <label class="rep-checkbox">
+            <input type="checkbox" name="show_charts" value="1" {% if show_charts %}checked{% endif %}>
+            <span>Distributions (Rating &amp; Category charts)</span>
+          </label>
+          <label class="rep-checkbox">
+            <input type="checkbox" name="show_cat_table" value="1" {% if show_cat_table %}checked{% endif %}>
+            <span>Category Breakdown Table</span>
+          </label>
+          <label class="rep-checkbox">
+            <input type="checkbox" name="show_rankings" value="1" {% if show_rankings %}checked{% endif %}>
+            <span>Top Rankings</span>
+          </label>
+          <label class="rep-checkbox">
+            <input type="checkbox" name="show_cat_chart" value="1" {% if show_cat_chart %}checked{% endif %}>
+            <span>Avg Rating by Category Chart</span>
+          </label>
+        </div>
+        <div class="rep-customize-actions">
+          <button type="submit" class="rep-btn rep-btn-apply">Apply</button>
+          <button type="button" class="rep-btn rep-btn-back" id="repCustomizeCancel">Cancel</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -503,9 +618,18 @@
       <p>Try adjusting your search or <a href="{{ url_for('views.report') }}">view the full report</a>.</p>
     </div>
 
+    {% elif not (show_kpi or show_charts or show_cat_table or show_rankings or show_cat_chart) %}
+    <!-- No sections selected -->
+    <div class="rep-none-selected">
+      <div class="rep-none-selected-icon">⚙</div>
+      <h3>No sections selected</h3>
+      <p>Use "Customize Report" above to choose at least one section to display.</p>
+    </div>
+
     {% else %}
 
     <!-- ── 01 · Snapshot ── -->
+    {% if show_kpi %}
     <div class="rep-section">
       <div class="rep-section-label">
         <span class="rep-section-num">01</span>
@@ -540,8 +664,10 @@
         </div>
       </div>
     </div>
+    {% endif %}
 
     <!-- ── 02 · Rating & Category Charts ── -->
+    {% if show_charts %}
     <div class="rep-section">
       <div class="rep-section-label">
         <span class="rep-section-num">02</span>
@@ -582,9 +708,10 @@
 
       </div>
     </div>
+    {% endif %}
 
     <!-- ── 03 · Category Breakdown Table ── -->
-    {% if cat_labels %}
+    {% if cat_labels and show_cat_table %}
     <div class="rep-section">
       <div class="rep-section-label">
         <span class="rep-section-num">03</span>
@@ -634,6 +761,7 @@
     {% endif %}
 
     <!-- ── 04 · Rankings ── -->
+    {% if show_rankings %}
     <div class="rep-section">
       <div class="rep-section-label">
         <span class="rep-section-num">04</span>
@@ -734,9 +862,10 @@
 
       </div>
     </div>
+    {% endif %}
 
     <!-- ── 05 · Category Avg Rating Bar Chart ── -->
-    {% if cat_labels | length > 1 %}
+    {% if cat_labels | length > 1 and show_cat_chart %}
     <div class="rep-section">
       <div class="rep-section-label">
         <span class="rep-section-num">05</span>
@@ -861,6 +990,61 @@
       });
     }
   }
+})();
+</script>
+
+<script>
+(function() {
+  // ── Customize Report panel: toggle, localStorage prefill, save on submit ──
+  const STORAGE_KEY = "bizboost-report-section-prefs";
+  const toggleBtn = document.getElementById("repCustomizeToggle");
+  const panel = document.getElementById("repCustomizeForm");
+  const cancelBtn = document.getElementById("repCustomizeCancel");
+
+  if (!toggleBtn || !panel) return;
+
+  // Pre-fill checkboxes from localStorage on first paint, but only when this
+  // page load was NOT itself a customized request — i.e. don't override
+  // what the server just rendered if the URL already specifies show_* values.
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get("customized") !== "1") {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (saved) {
+        panel.querySelectorAll('input[type="checkbox"]').forEach((box) => {
+          if (Object.prototype.hasOwnProperty.call(saved, box.name)) {
+            box.checked = !!saved[box.name];
+          }
+        });
+      }
+    } catch (e) {
+      // Ignore malformed/unavailable storage.
+    }
+  }
+
+  toggleBtn.addEventListener("click", () => {
+    const willShow = panel.hidden;
+    panel.hidden = !panel.hidden;
+    toggleBtn.classList.toggle("is-active", willShow);
+  });
+
+  cancelBtn.addEventListener("click", () => {
+    panel.hidden = true;
+    toggleBtn.classList.remove("is-active");
+  });
+
+  panel.addEventListener("submit", () => {
+    // Save current checkbox state so it's remembered for next visit.
+    const prefs = {};
+    panel.querySelectorAll('input[type="checkbox"]').forEach((box) => {
+      prefs[box.name] = box.checked;
+    });
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+    } catch (e) {
+      // Ignore storage failures; the form still submits normally.
+    }
+  });
 })();
 </script>
 {% endblock %}
