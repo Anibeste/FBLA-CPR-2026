@@ -170,7 +170,7 @@ def home():
     """
     q        = request.args.get("q", "").strip()
     category = request.args.get("category", "")
-    sort     = request.args.get("sort", "newest")
+    sort     = request.args.get("sort", "name_az")
     rating_min = request.args.get("rating_min", "")
     rating_max = request.args.get("rating_max", "")
     page = request.args.get("page", 1)
