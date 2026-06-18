@@ -37,10 +37,10 @@
             >{{ biz.website }}</a
           >
         </p>
-        {% endif %} {% if biz.owner and biz.owner.email %}
+        {% endif %} {% if biz.email %}
         <p>
           ✉️ 
-          <a href="mailto:{{ biz.owner.email }}">{{ biz.owner.email }}</a>
+          <a href="mailto:{{ biz.email }}">{{ biz.email }}</a>
         </p>
         {% endif %}
       </div>

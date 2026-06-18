@@ -595,6 +595,7 @@ def edit_business():
         biz.address     = request.form.get("address", "").strip()
         biz.phone       = request.form.get("phone", "").strip()
         biz.website     = request.form.get("website", "").strip()
+        biz.email       = request.form.get("email", "").strip() or None
         biz.tags        = request.form.get("tags", "").strip()
 
         # Handle logo upload if provided
@@ -939,6 +940,8 @@ def import_businesses():
       {
         "name":        "Acme Bakery",          // required
         "category":    "Food & Drink",          // required; must match a known category
+        "email":       "contact@acme.com",      // required; used as the business's public
+                                                 // contact email AND the owner account's login email
         "description": "Great sourdough.",      // optional
         "address":     "123 Main St",           // optional
         "phone":       "555-123-4567",          // optional
@@ -953,14 +956,21 @@ def import_businesses():
     ]
 
     Behaviour:
-      - Each business gets its own auto-generated owner User account
-        (email: import_<slug>@bizboost.internal, not loginable).
+      - Each business gets its own owner User account using the provided
+        email as the login email (the account is created with an unusable
+        password, so it can't actually log in — it exists to satisfy the
+        one-business-per-owner schema).
+      - email is REQUIRED and must look like a valid email address; records
+        missing or with a malformed email are rejected as errors.
       - Businesses are set to 'approved' and owner marked verified immediately.
       - Duplicate detection: if a Business with the same name (case-insensitive)
-        already exists it is skipped and reported.
+        OR a User with the same email already exists, the record is rejected
+        (name dupes are reported under skipped_names; email dupes are reported
+        under error_details, since reusing someone else's login email is a
+        data problem, not a simple duplicate-listing case).
       - Reviews in the payload are attached to a shared sentinel customer account
         (import_reviewer@bizboost.internal) so avg_rating is populated.
-      - Returns a JSON summary: { imported, skipped, errors, skipped_names }
+      - Returns a JSON summary: { imported, skipped, errors, skipped_names, error_details }
     """
     if not current_user.is_admin:
         return jsonify({"error": "Admins only."}), 403
@@ -984,6 +994,10 @@ def import_businesses():
     # ── Valid categories (mirrors CATEGORIES constant) ──
     valid_categories = {c.lower(): c for c in CATEGORIES}
 
+    # ── Simple email format check (not exhaustive RFC 5322, just sane-shape) ──
+    import re
+    EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
     # ── Ensure a shared sentinel reviewer account exists ──
     # All seed reviews are posted by this internal account so real customers
     # aren't fabricated and the user table stays clean.
@@ -1002,10 +1016,14 @@ def import_businesses():
         db.session.add(reviewer)
         db.session.flush()
 
-    # ── Build a set of existing business names (lowercase) for dupe detection ──
+    # ── Build lookup sets for duplicate detection ──
     existing_names = {
         b.name.strip().lower()
         for b in Business.query.with_entities(Business.name).all()
+    }
+    existing_emails = {
+        u.email.strip().lower()
+        for u in User.query.with_entities(User.email).all()
     }
 
     imported      = 0
@@ -1026,39 +1044,50 @@ def import_businesses():
             error_details.append(f"Record {idx}: missing 'name', skipped.")
             continue
 
-        # Duplicate check
+        # Duplicate check (by business name)
         if name.lower() in existing_names:
             skipped += 1
             skipped_names.append(name)
+            continue
+
+        # ── Email is required ──
+        email = (rec.get("email") or "").strip().lower()
+        if not email:
+            errors += 1
+            error_details.append(f"Record {idx} ('{name}'): missing required 'email', skipped.")
+            continue
+        if not EMAIL_RE.match(email):
+            errors += 1
+            error_details.append(f"Record {idx} ('{name}'): '{email}' is not a valid email, skipped.")
+            continue
+        if email in existing_emails:
+            errors += 1
+            error_details.append(f"Record {idx} ('{name}'): email '{email}' is already in use, skipped.")
             continue
 
         # Category normalisation — accept loose casing
         raw_cat = (rec.get("category") or "Other").strip()
         category = valid_categories.get(raw_cat.lower(), "Other")
 
-        # ── Create a stub owner User for this business ──
-        # Email is deterministic so re-running the import won't create dupes.
-        slug = "".join(c if c.isalnum() else "_" for c in name.lower())[:40]
-        owner_email = f"import_{slug}@bizboost.internal"
-        owner = User.query.filter_by(email=owner_email).first()
-        if not owner:
-            owner = User(
-                email        = owner_email,
-                first_name   = name,
-                last_name    = "Business",
-                password     = "!unusable",
-                account_type = "business",
-                is_verified  = True,
-                is_active_acct = True,
-            )
-            db.session.add(owner)
-            db.session.flush()
+        # ── Create the owner User using the provided email ──
+        owner = User(
+            email        = email,
+            first_name   = name,
+            last_name    = "Business",
+            password     = "!unusable",   # cannot be used to log in
+            account_type = "business",
+            is_verified  = True,
+            is_active_acct = True,
+        )
+        db.session.add(owner)
+        db.session.flush()
 
         # ── Create Business record ──
         biz = Business(
             user_id     = owner.id,
             name        = name,
             category    = category,
+            email       = email,
             description = (rec.get("description") or "").strip() or None,
             address     = (rec.get("address") or "").strip() or None,
             phone       = (rec.get("phone") or "").strip() or None,
@@ -1089,7 +1118,8 @@ def import_businesses():
                     body        = body or None,
                 ))
 
-        existing_names.add(name.lower())   # prevent intra-batch dupes
+        existing_names.add(name.lower())    # prevent intra-batch name dupes
+        existing_emails.add(email)          # prevent intra-batch email dupes
         imported += 1
 
     try:

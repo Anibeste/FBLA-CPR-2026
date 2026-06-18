@@ -88,6 +88,7 @@ class Business(db.Model):
     address       = db.Column(db.String(300))
     phone         = db.Column(db.String(30))
     website       = db.Column(db.String(300))
+    email         = db.Column(db.String(150), nullable=True)   # public contact email for the business
     logo_url      = db.Column(db.String(500))
     status        = db.Column(db.String(30), default="pending")  # pending | approved | rejected
     created_at    = db.Column(db.DateTime, default=datetime.utcnow)
