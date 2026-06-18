@@ -170,7 +170,7 @@ def home():
     """
     q        = request.args.get("q", "").strip()
     category = request.args.get("category", "")
-    sort     = request.args.get("sort", "newest")
+    sort     = request.args.get("sort", "name_az")
     rating_min = request.args.get("rating_min", "")
     rating_max = request.args.get("rating_max", "")
     page = request.args.get("page", 1)
@@ -221,7 +221,7 @@ def home():
     else:  # newest
         businesses.sort(key=lambda b: b.created_at, reverse=True)
 
-    pagination = paginate_items(businesses, page, per_page=12)
+    pagination = paginate_items(businesses, page, per_page=9)
     businesses = pagination["items"]
 
     # Get user's favorite business IDs for display
@@ -737,43 +737,45 @@ def admin():
         return redirect(url_for("views.home"))
 
     # Gather admin data
-    pending_biz_all = Business.query.filter_by(status="pending").all()
-    all_users_all   = User.query.order_by(User.joined_at.desc()).all()
-    flagged_reviews_all = Review.query.order_by(Review.created_at.desc()).all()
+    pending_biz = Business.query.filter_by(status="pending").all()
+    all_users = User.query.order_by(User.joined_at.desc()).all()
+    flagged_reviews = Review.query.order_by(Review.created_at.desc()).all()
 
-    pending_page = paginate_items(pending_biz_all, request.args.get("pending_page", 1), per_page=6)
-    users_page = paginate_items(all_users_all, request.args.get("users_page", 1), per_page=10)
-    reviews_page = paginate_items(flagged_reviews_all, request.args.get("reviews_page", 1), per_page=10)
+    pending_page_size = 6
+    users_page_size = 10
+    reviews_page_size = 10
+
+    pending_total = len(pending_biz)
+    users_total = len(all_users)
+    reviews_total = len(flagged_reviews)
+
+    pending_total_pages = max(1, ceil(pending_total / pending_page_size)) if pending_total else 1
+    users_total_pages = max(1, ceil(users_total / users_page_size)) if users_total else 1
+    reviews_total_pages = max(1, ceil(reviews_total / reviews_page_size)) if reviews_total else 1
+    pending_first_count = min(pending_page_size, pending_total) if pending_total else 0
+    users_first_count = min(users_page_size, users_total) if users_total else 0
+    reviews_first_count = min(reviews_page_size, reviews_total) if reviews_total else 0
 
     return render_template(
         "admin.html", user=current_user,
-        pending_biz=pending_page["items"],
-        all_users=users_page["items"],
-        flagged_reviews=reviews_page["items"],
-        pending_biz_total=pending_page["total"],
-        all_users_total=users_page["total"],
-        flagged_reviews_total=reviews_page["total"],
-        pending_biz_page=pending_page["page"],
-        pending_biz_total_pages=pending_page["total_pages"],
-        pending_biz_page_numbers=pending_page["page_numbers"],
-        pending_biz_has_prev=pending_page["has_prev"],
-        pending_biz_has_next=pending_page["has_next"],
-        pending_biz_start=pending_page["start"],
-        pending_biz_end=pending_page["end"],
-        all_users_page=users_page["page"],
-        all_users_total_pages=users_page["total_pages"],
-        all_users_page_numbers=users_page["page_numbers"],
-        all_users_has_prev=users_page["has_prev"],
-        all_users_has_next=users_page["has_next"],
-        all_users_start=users_page["start"],
-        all_users_end=users_page["end"],
-        flagged_reviews_page=reviews_page["page"],
-        flagged_reviews_total_pages=reviews_page["total_pages"],
-        flagged_reviews_page_numbers=reviews_page["page_numbers"],
-        flagged_reviews_has_prev=reviews_page["has_prev"],
-        flagged_reviews_has_next=reviews_page["has_next"],
-        flagged_reviews_start=reviews_page["start"],
-        flagged_reviews_end=reviews_page["end"],
+        pending_biz=pending_biz,
+        all_users=all_users,
+        flagged_reviews=flagged_reviews,
+        pending_biz_total=pending_total,
+        all_users_total=users_total,
+        flagged_reviews_total=reviews_total,
+        pending_biz_page_size=pending_page_size,
+        all_users_page_size=users_page_size,
+        flagged_reviews_page_size=reviews_page_size,
+        pending_biz_first_count=pending_first_count,
+        all_users_first_count=users_first_count,
+        flagged_reviews_first_count=reviews_first_count,
+        pending_biz_total_pages=pending_total_pages,
+        all_users_total_pages=users_total_pages,
+        flagged_reviews_total_pages=reviews_total_pages,
+        pending_biz_page_numbers=list(range(1, pending_total_pages + 1)),
+        all_users_page_numbers=list(range(1, users_total_pages + 1)),
+        flagged_reviews_page_numbers=list(range(1, reviews_total_pages + 1)),
     )
 
 

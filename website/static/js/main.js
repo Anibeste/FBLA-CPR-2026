@@ -232,6 +232,62 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   });
 
+  // ── Admin client-side pagination ─────────────────────────────────
+  document.querySelectorAll("[data-admin-pagination]").forEach((root) => {
+    const items = Array.from(root.querySelectorAll("[data-admin-pagination-item]"));
+    const info = root.querySelector("[data-admin-pagination-info]");
+    const prevBtn = root.querySelector("[data-admin-pagination-prev]");
+    const nextBtn = root.querySelector("[data-admin-pagination-next]");
+    const pageButtons = Array.from(root.querySelectorAll("[data-admin-pagination-page]"));
+    const pageSize = Number(root.dataset.pageSize || "0") || 10;
+
+    if (!items.length) return;
+
+    const totalItems = items.length;
+    const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+    let currentPage = 1;
+
+    const renderPage = (page) => {
+      currentPage = Math.min(Math.max(1, page), totalPages);
+      const start = (currentPage - 1) * pageSize;
+      const end = Math.min(start + pageSize, totalItems);
+
+      items.forEach((item, index) => {
+        const itemPage = Math.floor(index / pageSize) + 1;
+        item.hidden = itemPage !== currentPage;
+      });
+
+      if (info) {
+        info.textContent = `${totalItems === 0 ? 0 : start + 1}-${end}`;
+      }
+
+      if (prevBtn) {
+        prevBtn.disabled = currentPage === 1;
+      }
+      if (nextBtn) {
+        nextBtn.disabled = currentPage === totalPages;
+      }
+
+      pageButtons.forEach((button) => {
+        const buttonPage = Number(button.dataset.adminPaginationPage || "0");
+        const isActive = buttonPage === currentPage;
+        button.classList.toggle("active", isActive);
+        button.disabled = isActive;
+        button.setAttribute("aria-current", isActive ? "page" : "false");
+      });
+    };
+
+    prevBtn && prevBtn.addEventListener("click", () => renderPage(currentPage - 1));
+    nextBtn && nextBtn.addEventListener("click", () => renderPage(currentPage + 1));
+    pageButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        renderPage(Number(button.dataset.adminPaginationPage || "1"));
+      });
+    });
+
+    renderPage(1);
+  });
+
   // ── Flash auto-dismiss ───────────────────────────────────────────
   document.querySelectorAll(".flash-close").forEach((btn) => {
     btn.addEventListener("click", () => {

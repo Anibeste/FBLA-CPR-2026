@@ -23,6 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const defaultState = onboarding.dataset.defaultDismissed === "true"
     ? "dismissed"
     : "visible";
+  const searchScrollKey = "bizboost-home-scroll-to-results";
 
   let state = defaultState;
   let activeIndex = 0;
@@ -161,11 +162,35 @@ document.addEventListener("DOMContentLoaded", () => {
 
   window.addEventListener("beforeunload", stopAutoAdvance);
 
+  const searchForm = document.querySelector(".hero-search");
+  if (searchForm) {
+    searchForm.addEventListener("submit", () => {
+      try {
+        sessionStorage.setItem(searchScrollKey, "1");
+      } catch {
+        // Ignore storage failures; the fallback dataset flag still handles
+        // the common cases.
+      }
+    });
+  }
+
   syncState();
 
-  // ── Scroll to results after a search/filter submission ───────────────────
   const resultsSection = document.getElementById("listings-section");
-  if (resultsSection && resultsSection.dataset.scrollToResults === "true") {
+  const shouldScrollToResults = (() => {
+    try {
+      const stored = sessionStorage.getItem(searchScrollKey);
+      if (stored === "1") {
+        sessionStorage.removeItem(searchScrollKey);
+        return true;
+      }
+    } catch {
+      // Ignore storage failures and fall back to the page state.
+    }
+    return resultsSection && resultsSection.dataset.scrollToResults === "true";
+  })();
+
+  if (resultsSection && shouldScrollToResults) {
     resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 });
