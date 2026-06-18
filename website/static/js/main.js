@@ -3,6 +3,7 @@
 document.addEventListener("DOMContentLoaded", () => {
   const csrfMeta = document.querySelector('meta[name="csrf-token"]');
   const csrfToken = csrfMeta ? csrfMeta.content : "";
+  const scrollRestoreKey = "bizboost:scroll-restore";
   const confirmDialog = document.getElementById("confirm-dialog");
   const confirmTitle = confirmDialog
     ? confirmDialog.querySelector("#confirm-dialog-title")
@@ -101,6 +102,29 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  const restoreScrollPosition = () => {
+    const raw = sessionStorage.getItem(scrollRestoreKey);
+    if (!raw) return;
+
+    sessionStorage.removeItem(scrollRestoreKey);
+
+    try {
+      const { y, ts } = JSON.parse(raw);
+      if (typeof y !== "number") return;
+      if (typeof ts === "number" && Date.now() - ts > 10000) return;
+
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          window.scrollTo({ top: y, behavior: "auto" });
+        });
+      });
+    } catch {
+      sessionStorage.removeItem(scrollRestoreKey);
+    }
+  };
+
+  restoreScrollPosition();
+
   // Add CSRF tokens to all POST forms rendered by Jinja.
   document.querySelectorAll('form[method="POST"], form[method="post"]').forEach((form) => {
     if (!csrfToken || form.querySelector('input[name="csrf_token"]')) {
@@ -117,6 +141,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const hamburger = document.getElementById("hamburger");
   const mainNav = document.getElementById("main-nav");
   const siteHeader = document.querySelector(".site-header");
+  const mainContent = document.querySelector("main");
 
   if (hamburger && mainNav) {
     hamburger.addEventListener("click", () => {
@@ -149,13 +174,25 @@ document.addEventListener("DOMContentLoaded", () => {
   if (siteHeader) {
     let lastScrollY = window.scrollY;
     let ticking = false;
+    let hideThreshold = 0;
+
+    const refreshHideThreshold = () => {
+      if (mainContent) {
+        hideThreshold = Math.max(0, mainContent.offsetTop - 8);
+      } else {
+        hideThreshold = Math.max(0, siteHeader.offsetHeight - 8);
+      }
+    };
+
+    refreshHideThreshold();
+    window.addEventListener("resize", refreshHideThreshold);
 
     const updateHeaderVisibility = () => {
       const currentY = window.scrollY;
       const scrollingDown = currentY > lastScrollY;
       const menuOpen = !!mainNav && mainNav.classList.contains("open");
 
-      if (menuOpen || currentY <= 12 || !scrollingDown) {
+      if (menuOpen || currentY <= hideThreshold || !scrollingDown) {
         siteHeader.classList.remove("site-header--hidden");
       } else {
         siteHeader.classList.add("site-header--hidden");
@@ -183,6 +220,16 @@ document.addEventListener("DOMContentLoaded", () => {
     if (openConfirmDialog(form, event.submitter || null)) {
       return;
     }
+  });
+
+  // ── Pagination scroll restore ────────────────────────────────────
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest?.("a[data-preserve-scroll]");
+    if (!link) return;
+    sessionStorage.setItem(
+      scrollRestoreKey,
+      JSON.stringify({ y: window.scrollY, ts: Date.now() })
+    );
   });
 
   // ── Flash auto-dismiss ───────────────────────────────────────────

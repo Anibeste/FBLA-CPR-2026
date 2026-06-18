@@ -124,6 +124,7 @@
         {% if pending_biz_has_prev %}
         <a
           class="pagination-page"
+          data-preserve-scroll
           href="{{ url_for('views.admin', pending_page=pending_biz_page - 1, users_page=all_users_page, reviews_page=flagged_reviews_page) }}"
         >
           Previous
@@ -138,6 +139,7 @@
         {% else %}
         <a
           class="pagination-page"
+          data-preserve-scroll
           href="{{ url_for('views.admin', pending_page=page_num, users_page=all_users_page, reviews_page=flagged_reviews_page) }}"
         >
           {{ page_num }}
@@ -148,6 +150,7 @@
         {% if pending_biz_has_next %}
         <a
           class="pagination-page"
+          data-preserve-scroll
           href="{{ url_for('views.admin', pending_page=pending_biz_page + 1, users_page=all_users_page, reviews_page=flagged_reviews_page) }}"
         >
           Next
@@ -259,6 +262,7 @@
         {% if all_users_has_prev %}
         <a
           class="pagination-page"
+          data-preserve-scroll
           href="{{ url_for('views.admin', pending_page=pending_biz_page, users_page=all_users_page - 1, reviews_page=flagged_reviews_page) }}"
         >
           Previous
@@ -273,6 +277,7 @@
         {% else %}
         <a
           class="pagination-page"
+          data-preserve-scroll
           href="{{ url_for('views.admin', pending_page=pending_biz_page, users_page=page_num, reviews_page=flagged_reviews_page) }}"
         >
           {{ page_num }}
@@ -283,6 +288,7 @@
         {% if all_users_has_next %}
         <a
           class="pagination-page"
+          data-preserve-scroll
           href="{{ url_for('views.admin', pending_page=pending_biz_page, users_page=all_users_page + 1, reviews_page=flagged_reviews_page) }}"
         >
           Next
@@ -383,6 +389,7 @@
         {% if flagged_reviews_has_prev %}
         <a
           class="pagination-page"
+          data-preserve-scroll
           href="{{ url_for('views.admin', pending_page=pending_biz_page, users_page=all_users_page, reviews_page=flagged_reviews_page - 1) }}"
         >
           Previous
@@ -397,6 +404,7 @@
         {% else %}
         <a
           class="pagination-page"
+          data-preserve-scroll
           href="{{ url_for('views.admin', pending_page=pending_biz_page, users_page=all_users_page, reviews_page=page_num) }}"
         >
           {{ page_num }}
@@ -407,6 +415,7 @@
         {% if flagged_reviews_has_next %}
         <a
           class="pagination-page"
+          data-preserve-scroll
           href="{{ url_for('views.admin', pending_page=pending_biz_page, users_page=all_users_page, reviews_page=flagged_reviews_page + 1) }}"
         >
           Next

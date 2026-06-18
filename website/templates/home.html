@@ -305,6 +305,7 @@ Businesses{% endblock %} {% block content %}
       {% if business_has_prev %}
       <a
         class="pagination-page"
+        data-preserve-scroll
         href="{{ url_for('views.home', page=business_page - 1, q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max) }}"
       >
         Previous
@@ -319,6 +320,7 @@ Businesses{% endblock %} {% block content %}
       {% else %}
       <a
         class="pagination-page"
+        data-preserve-scroll
         href="{{ url_for('views.home', page=page_num, q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max) }}"
       >
         {{ page_num }}
@@ -329,6 +331,7 @@ Businesses{% endblock %} {% block content %}
       {% if business_has_next %}
       <a
         class="pagination-page"
+        data-preserve-scroll
         href="{{ url_for('views.home', page=business_page + 1, q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max) }}"
       >
         Next

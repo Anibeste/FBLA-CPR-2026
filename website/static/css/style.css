@@ -474,7 +474,9 @@ main {
   display: none;
 }
 .confirm-dialog__surface {
-  width: min(100%, 520px);
+  width: fit-content;
+  max-width: min(760px, calc(100vw - 48px));
+  min-width: min(420px, calc(100vw - 48px));
   background: linear-gradient(180deg, #fff 0%, #fff8e9 100%);
   border: 1px solid rgba(226, 232, 240, 0.95);
   border-radius: 20px;
@@ -486,6 +488,10 @@ main {
   display: flex;
   align-items: flex-start;
   gap: 14px;
+  width: 100%;
+}
+.confirm-dialog__header > div {
+  min-width: 0;
 }
 .confirm-dialog__icon {
   width: 44px;
@@ -503,10 +509,16 @@ main {
 .confirm-dialog__header h2 {
   font-size: 1.25rem;
   margin-bottom: 6px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  hyphens: auto;
 }
 .confirm-dialog__header p {
   color: var(--gray-600);
   font-size: 0.95rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  hyphens: auto;
 }
 .confirm-dialog__actions {
   display: flex;
