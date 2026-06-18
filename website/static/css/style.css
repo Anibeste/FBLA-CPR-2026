@@ -39,8 +39,8 @@
 
 html {
   scroll-behavior: smooth;
-  scrollbar-width: thin;
-  scrollbar-color: var(--amber-dk) var(--cream);
+  scrollbar-width: auto;
+  scrollbar-color: var(--amber) var(--navy-mid);
 }
 
 body {
@@ -55,22 +55,31 @@ body {
 
 /* ── Scrollbar ──────────────────────────────────────────────────── */
 ::-webkit-scrollbar {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--cream);
+  background: var(--navy-mid);
+  border-left: 1px solid var(--navy);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--amber-dk);
-  border: 3px solid var(--cream);
+  background-color: var(--amber);
+  background-image: linear-gradient(180deg, var(--amber-lt) 0%, var(--amber) 55%, var(--amber-dk) 100%);
+  background-clip: padding-box;
+  border: 3px solid var(--navy-mid);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--amber);
+  background-color: var(--amber-lt);
+  background-image: linear-gradient(180deg, #fde68a 0%, var(--amber-lt) 55%, var(--amber) 100%);
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--amber-dk);
+  background-image: none;
 }
 ::-webkit-scrollbar-corner {
-  background: var(--cream);
+  background: var(--navy-mid);
 }
 
 h1,
