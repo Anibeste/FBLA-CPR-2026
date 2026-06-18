@@ -30,6 +30,7 @@ Routes:
 # ================================ IMPORTS & CONSTANTS ================================
 # Core Python libraries for file handling, UUID generation, and data processing
 import os, uuid, io, csv, json
+from math import ceil
 from pathlib import Path
 from groq import Groq
 from flask import Response, send_file, make_response, send_from_directory
@@ -129,6 +130,34 @@ def load_ai_system_prompt():
         return fallback_prompt
 
 
+def paginate_items(items, page, per_page):
+    """Return a simple pagination payload for in-memory item lists."""
+    total = len(items)
+    total_pages = max(1, ceil(total / per_page)) if total else 1
+
+    try:
+        page = int(page)
+    except (TypeError, ValueError):
+        page = 1
+
+    page = max(1, min(page, total_pages))
+    start = (page - 1) * per_page
+    end = start + per_page
+
+    return {
+        "items": items[start:end],
+        "page": page,
+        "per_page": per_page,
+        "total": total,
+        "total_pages": total_pages,
+        "page_numbers": list(range(1, total_pages + 1)),
+        "has_prev": page > 1,
+        "has_next": page < total_pages,
+        "start": start + 1 if total else 0,
+        "end": min(end, total),
+    }
+
+
 # ─── Home / Search ──────────────────────────────────────────────────────────
 
 @views.route("/")
@@ -144,6 +173,7 @@ def home():
     sort     = request.args.get("sort", "newest")
     rating_min = request.args.get("rating_min", "")
     rating_max = request.args.get("rating_max", "")
+    page = request.args.get("page", 1)
 
     # Start with approved businesses only
     query = Business.query.filter_by(status="approved")
@@ -191,6 +221,9 @@ def home():
     else:  # newest
         businesses.sort(key=lambda b: b.created_at, reverse=True)
 
+    pagination = paginate_items(businesses, page, per_page=12)
+    businesses = pagination["items"]
+
     # Get user's favorite business IDs for display
     fav_ids = set()
     if current_user.is_authenticated:
@@ -201,6 +234,14 @@ def home():
         businesses=businesses, categories=CATEGORIES,
         q=q, category=category, sort=sort, fav_ids=fav_ids,
         rating_min=rating_min, rating_max=rating_max,
+        business_total=pagination["total"],
+        business_page=pagination["page"],
+        business_total_pages=pagination["total_pages"],
+        business_page_numbers=pagination["page_numbers"],
+        business_has_prev=pagination["has_prev"],
+        business_has_next=pagination["has_next"],
+        business_start=pagination["start"],
+        business_end=pagination["end"],
         carousel_images=load_home_carousel_images(),
     )
 
@@ -697,14 +738,43 @@ def admin():
         return redirect(url_for("views.home"))
 
     # Gather admin data
-    pending_biz   = Business.query.filter_by(status="pending").all()
-    all_users     = User.query.order_by(User.joined_at.desc()).all()
-    flagged_reviews = Review.query.order_by(Review.created_at.desc()).limit(30).all()
+    pending_biz_all = Business.query.filter_by(status="pending").all()
+    all_users_all   = User.query.order_by(User.joined_at.desc()).all()
+    flagged_reviews_all = Review.query.order_by(Review.created_at.desc()).all()
+
+    pending_page = paginate_items(pending_biz_all, request.args.get("pending_page", 1), per_page=6)
+    users_page = paginate_items(all_users_all, request.args.get("users_page", 1), per_page=10)
+    reviews_page = paginate_items(flagged_reviews_all, request.args.get("reviews_page", 1), per_page=10)
 
     return render_template(
         "admin.html", user=current_user,
-        pending_biz=pending_biz, all_users=all_users,
-        flagged_reviews=flagged_reviews,
+        pending_biz=pending_page["items"],
+        all_users=users_page["items"],
+        flagged_reviews=reviews_page["items"],
+        pending_biz_total=pending_page["total"],
+        all_users_total=users_page["total"],
+        flagged_reviews_total=reviews_page["total"],
+        pending_biz_page=pending_page["page"],
+        pending_biz_total_pages=pending_page["total_pages"],
+        pending_biz_page_numbers=pending_page["page_numbers"],
+        pending_biz_has_prev=pending_page["has_prev"],
+        pending_biz_has_next=pending_page["has_next"],
+        pending_biz_start=pending_page["start"],
+        pending_biz_end=pending_page["end"],
+        all_users_page=users_page["page"],
+        all_users_total_pages=users_page["total_pages"],
+        all_users_page_numbers=users_page["page_numbers"],
+        all_users_has_prev=users_page["has_prev"],
+        all_users_has_next=users_page["has_next"],
+        all_users_start=users_page["start"],
+        all_users_end=users_page["end"],
+        flagged_reviews_page=reviews_page["page"],
+        flagged_reviews_total_pages=reviews_page["total_pages"],
+        flagged_reviews_page_numbers=reviews_page["page_numbers"],
+        flagged_reviews_has_prev=reviews_page["has_prev"],
+        flagged_reviews_has_next=reviews_page["has_next"],
+        flagged_reviews_start=reviews_page["start"],
+        flagged_reviews_end=reviews_page["end"],
     )
 
 

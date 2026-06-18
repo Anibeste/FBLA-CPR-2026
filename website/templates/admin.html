@@ -13,15 +13,15 @@
   <!-- Statistics Overview: Quick metrics for pending items and totals -->
   <div class="admin-stats">
     <div class="admin-stat">
-      <span class="admin-stat-num">{{ pending_biz|length }}</span>
+      <span class="admin-stat-num">{{ pending_biz_total }}</span>
       <span>Pending Businesses</span>
     </div>
     <div class="admin-stat">
-      <span class="admin-stat-num">{{ all_users|length }}</span>
+      <span class="admin-stat-num">{{ all_users_total }}</span>
       <span>Total Users</span>
     </div>
     <div class="admin-stat">
-      <span class="admin-stat-num">{{ flagged_reviews|length }}</span>
+      <span class="admin-stat-num">{{ flagged_reviews_total }}</span>
       <span>Recent Reviews</span>
     </div>
   </div>
@@ -113,6 +113,49 @@
     <!-- Empty State: Message when no businesses are pending -->
     <div class="empty-state small">
       <p>✅ No businesses awaiting verification.</p>
+    </div>
+    {% endif %}
+    {% if pending_biz_total_pages > 1 %}
+    <div class="pagination-bar">
+      <span class="pagination-info">
+        Showing {{ pending_biz_start }}-{{ pending_biz_end }} of {{ pending_biz_total }}
+      </span>
+      <div class="pagination-links" aria-label="Pending business pages">
+        {% if pending_biz_has_prev %}
+        <a
+          class="pagination-page"
+          href="{{ url_for('views.admin', pending_page=pending_biz_page - 1, users_page=all_users_page, reviews_page=flagged_reviews_page) }}"
+        >
+          Previous
+        </a>
+        {% else %}
+        <span class="pagination-page disabled">Previous</span>
+        {% endif %}
+
+        {% for page_num in pending_biz_page_numbers %}
+        {% if page_num == pending_biz_page %}
+        <span class="pagination-page active">{{ page_num }}</span>
+        {% else %}
+        <a
+          class="pagination-page"
+          href="{{ url_for('views.admin', pending_page=page_num, users_page=all_users_page, reviews_page=flagged_reviews_page) }}"
+        >
+          {{ page_num }}
+        </a>
+        {% endif %}
+        {% endfor %}
+
+        {% if pending_biz_has_next %}
+        <a
+          class="pagination-page"
+          href="{{ url_for('views.admin', pending_page=pending_biz_page + 1, users_page=all_users_page, reviews_page=flagged_reviews_page) }}"
+        >
+          Next
+        </a>
+        {% else %}
+        <span class="pagination-page disabled">Next</span>
+        {% endif %}
+      </div>
     </div>
     {% endif %}
   </section>
@@ -207,6 +250,49 @@
         </tbody>
       </table>
     </div>
+    {% if all_users_total_pages > 1 %}
+    <div class="pagination-bar">
+      <span class="pagination-info">
+        Showing {{ all_users_start }}-{{ all_users_end }} of {{ all_users_total }}
+      </span>
+      <div class="pagination-links" aria-label="User pages">
+        {% if all_users_has_prev %}
+        <a
+          class="pagination-page"
+          href="{{ url_for('views.admin', pending_page=pending_biz_page, users_page=all_users_page - 1, reviews_page=flagged_reviews_page) }}"
+        >
+          Previous
+        </a>
+        {% else %}
+        <span class="pagination-page disabled">Previous</span>
+        {% endif %}
+
+        {% for page_num in all_users_page_numbers %}
+        {% if page_num == all_users_page %}
+        <span class="pagination-page active">{{ page_num }}</span>
+        {% else %}
+        <a
+          class="pagination-page"
+          href="{{ url_for('views.admin', pending_page=pending_biz_page, users_page=page_num, reviews_page=flagged_reviews_page) }}"
+        >
+          {{ page_num }}
+        </a>
+        {% endif %}
+        {% endfor %}
+
+        {% if all_users_has_next %}
+        <a
+          class="pagination-page"
+          href="{{ url_for('views.admin', pending_page=pending_biz_page, users_page=all_users_page + 1, reviews_page=flagged_reviews_page) }}"
+        >
+          Next
+        </a>
+        {% else %}
+        <span class="pagination-page disabled">Next</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
   </section>
 
   <!-- ── Recent Reviews ── -->
@@ -287,6 +373,49 @@
     {% else %}
     <!-- Empty State: Message when no reviews are available -->
     <p class="muted">No reviews to display.</p>
+    {% endif %}
+    {% if flagged_reviews_total_pages > 1 %}
+    <div class="pagination-bar">
+      <span class="pagination-info">
+        Showing {{ flagged_reviews_start }}-{{ flagged_reviews_end }} of {{ flagged_reviews_total }}
+      </span>
+      <div class="pagination-links" aria-label="Review pages">
+        {% if flagged_reviews_has_prev %}
+        <a
+          class="pagination-page"
+          href="{{ url_for('views.admin', pending_page=pending_biz_page, users_page=all_users_page, reviews_page=flagged_reviews_page - 1) }}"
+        >
+          Previous
+        </a>
+        {% else %}
+        <span class="pagination-page disabled">Previous</span>
+        {% endif %}
+
+        {% for page_num in flagged_reviews_page_numbers %}
+        {% if page_num == flagged_reviews_page %}
+        <span class="pagination-page active">{{ page_num }}</span>
+        {% else %}
+        <a
+          class="pagination-page"
+          href="{{ url_for('views.admin', pending_page=pending_biz_page, users_page=all_users_page, reviews_page=page_num) }}"
+        >
+          {{ page_num }}
+        </a>
+        {% endif %}
+        {% endfor %}
+
+        {% if flagged_reviews_has_next %}
+        <a
+          class="pagination-page"
+          href="{{ url_for('views.admin', pending_page=pending_biz_page, users_page=all_users_page, reviews_page=flagged_reviews_page + 1) }}"
+        >
+          Next
+        </a>
+        {% else %}
+        <span class="pagination-page disabled">Next</span>
+        {% endif %}
+      </div>
+    </div>
     {% endif %}
   </section>
 

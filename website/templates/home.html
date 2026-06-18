@@ -48,7 +48,7 @@ Businesses{% endblock %} {% block content %}
         </select>
         <select name="sort" aria-label="Sort order">
           <option value="newest" {% if sort=="newest" %}selected{% endif %}>
-            Newest
+            Recently Added
           </option>
           <option
             value="rating_high"
@@ -59,7 +59,7 @@ Businesses{% endblock %} {% block content %}
             endif
             %}
           >
-            ⭐ Highest Rated
+            Highest Rated
           </option>
           <option
             value="rating_low"
@@ -70,7 +70,7 @@ Businesses{% endblock %} {% block content %}
             endif
             %}
           >
-            Rating: Low→High
+            Lowest Rated
           </option>
           <option
             value="name_az"
@@ -81,7 +81,7 @@ Businesses{% endblock %} {% block content %}
             endif
             %}
           >
-            A → Z
+            Name (A to Z)
           </option>
           <option
             value="name_za"
@@ -92,7 +92,7 @@ Businesses{% endblock %} {% block content %}
             endif
             %}
           >
-            Z → A
+            Name (Z to A)
           </option>
         </select>
         <button type="submit" class="btn-primary">Search</button>
@@ -213,7 +213,7 @@ Businesses{% endblock %} {% block content %}
         {% if q or category or rating_min or rating_max %} Results{% if q %} for "<strong>{{ q }}</strong>"{%
         endif %}{% if category %} in <strong>{{ category }}</strong>{% endif %} {%
         else %} All Businesses {% endif %}
-        <span class="count-badge">{{ businesses|length }}</span>
+        <span class="count-badge">{{ business_total }}</span>
       </h2>
       {% if q or category or rating_min or rating_max %}
       <a href="/" class="btn-ghost">Clear filters ✕</a>
@@ -296,6 +296,49 @@ Businesses{% endblock %} {% block content %}
     </article>
     {% endfor %}
   </div>
+  {% if business_total_pages > 1 %}
+  <div class="pagination-bar">
+    <span class="pagination-info">
+      Showing {{ business_start }}-{{ business_end }} of {{ business_total }}
+    </span>
+    <div class="pagination-links" aria-label="Business pages">
+      {% if business_has_prev %}
+      <a
+        class="pagination-page"
+        href="{{ url_for('views.home', page=business_page - 1, q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max) }}"
+      >
+        Previous
+      </a>
+      {% else %}
+      <span class="pagination-page disabled">Previous</span>
+      {% endif %}
+
+      {% for page_num in business_page_numbers %}
+      {% if page_num == business_page %}
+      <span class="pagination-page active">{{ page_num }}</span>
+      {% else %}
+      <a
+        class="pagination-page"
+        href="{{ url_for('views.home', page=page_num, q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max) }}"
+      >
+        {{ page_num }}
+      </a>
+      {% endif %}
+      {% endfor %}
+
+      {% if business_has_next %}
+      <a
+        class="pagination-page"
+        href="{{ url_for('views.home', page=business_page + 1, q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max) }}"
+      >
+        Next
+      </a>
+      {% else %}
+      <span class="pagination-page disabled">Next</span>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
   {% else %}
   <div class="empty-state">
     <div class="empty-icon">🔍</div>
