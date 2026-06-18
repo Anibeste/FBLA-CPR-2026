@@ -93,11 +93,14 @@
           <form
             action="{{ url_for('views.reject_biz', biz_id=biz.id) }}"
             method="POST"
+            data-confirm
+            data-confirm-title="Reject {{ biz.name }}?"
+            data-confirm-message="The business will stay hidden until it is approved."
+            data-confirm-ok-text="Reject"
           >
             <button
               type="submit"
               class="btn-reject"
-              onclick="return confirm('Reject {{ biz.name }}?')"
             >
               ❌ Reject
             </button>
@@ -180,11 +183,14 @@
                 <form
                   action="{{ url_for('views.admin_delete_user', uid=u.id) }}"
                   method="POST"
+                  data-confirm
+                  data-confirm-title="Delete {{ u.email }}?"
+                  data-confirm-message="This permanently deletes the user and all associated data."
+                  data-confirm-ok-text="Delete"
                 >
                   <button
                     type="submit"
                     class="btn-ghost-danger small"
-                    onclick="return confirm('Permanently delete {{ u.email }} and all associated data? This cannot be undone!')"
                     style="color: #dc2626; border-color: #dc2626"
                   >
                     Delete
@@ -260,11 +266,14 @@
               <form
                 action="{{ url_for('views.admin_delete_review', review_id=review.id) }}"
                 method="POST"
+                data-confirm
+                data-confirm-title="Remove this review?"
+                data-confirm-message="This will permanently delete the review."
+                data-confirm-ok-text="Remove"
               >
                 <button
                   type="submit"
                   class="btn-ghost-danger small"
-                  onclick="return confirm('Remove this review?');"
                 >
                   Remove
                 </button>

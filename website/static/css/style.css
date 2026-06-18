@@ -39,6 +39,8 @@
 
 html {
   scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--amber-dk) var(--cream);
 }
 
 body {
@@ -47,8 +49,28 @@ body {
   color: var(--gray-800);
   line-height: 1.6;
   min-height: 100vh;
-  /* No padding-bottom needed — footer is no longer position:fixed */
-  padding-bottom: 80px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Scrollbar ──────────────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track {
+  background: var(--cream);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--amber-dk);
+  border: 3px solid var(--cream);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--amber);
+}
+::-webkit-scrollbar-corner {
+  background: var(--cream);
 }
 
 h1,
@@ -96,6 +118,11 @@ img {
   top: 0;
   z-index: 1000;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.site-header.site-header--hidden {
+  transform: translateY(-100%);
+  box-shadow: none;
 }
 .header-inner {
   max-width: 1280px;
@@ -257,15 +284,16 @@ img {
 /* ── Footer ─────────────────────────────────────────────────────── */
 .site-footer {
   background: var(--navy);
-  position: fixed;
-  bottom: 0;
   width: 100%;
   padding: 12px 24px;
-  z-index: 1100;
+  margin-top: auto;
+  position: relative;
+  z-index: 10;
 }
 main {
   position: relative;
   z-index: 1;
+  flex: 1 0 auto;
 }
 .footer-inner {
   max-width: 1280px;
@@ -363,6 +391,90 @@ main {
 .btn-ghost-danger.small {
   padding: 4px 10px;
   font-size: 0.78rem;
+}
+.review-delete-btn {
+  padding: 8px 18px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  display: inline-block;
+}
+
+/* ── Confirmation dialog ───────────────────────────────────────── */
+.confirm-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(15, 27, 45, 0.36);
+  backdrop-filter: blur(1.5px);
+}
+.confirm-dialog[hidden] {
+  display: none;
+}
+.confirm-dialog__surface {
+  width: min(100%, 520px);
+  background: linear-gradient(180deg, #fff 0%, #fff8e9 100%);
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  border-radius: 20px;
+  box-shadow: var(--shadow-lg);
+  padding: 28px;
+  animation: confirmPop 0.16s ease-out;
+}
+.confirm-dialog__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.confirm-dialog__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.16);
+  color: var(--amber-dk);
+  display: grid;
+  place-items: center;
+  font-family: "Syne", sans-serif;
+  font-size: 1.2rem;
+  font-weight: 800;
+  flex: 0 0 auto;
+}
+.confirm-dialog__header h2 {
+  font-size: 1.25rem;
+  margin-bottom: 6px;
+}
+.confirm-dialog__header p {
+  color: var(--gray-600);
+  font-size: 0.95rem;
+}
+.confirm-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+.confirm-dialog__confirm {
+  color: var(--red);
+  border-color: #fecaca;
+  padding: 10px 22px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.confirm-dialog__confirm:hover {
+  background: #fee2e2;
+}
+@keyframes confirmPop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 /* ── Cards ──────────────────────────────────────────────────────── */
@@ -611,7 +723,7 @@ main {
 .hero-carousel {
   position: relative;
   z-index: 1;
-  width: min(100%, 540px);
+  width: min(100%, 600px);
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 24px;
@@ -708,10 +820,20 @@ main {
   font-size: 0.95rem;
 }
 .guide-card-feature {
+  grid-template-columns: 1fr;
   padding-bottom: 18px;
 }
+.guide-card-feature h3,
+.guide-card-feature p,
+.guide-card-feature .feature-list,
+.guide-card-feature .guide-actions {
+  grid-column: 1;
+}
+.guide-card-feature .feature-list,
+.guide-card-feature .guide-actions {
+  margin-left: 0;
+}
 .feature-list {
-  grid-column: 2;
   list-style: none;
   display: grid;
   gap: 8px;
@@ -731,7 +853,6 @@ main {
   font-weight: 800;
 }
 .guide-actions {
-  grid-column: 2;
   display: flex;
   flex-wrap: wrap;
   gap: 10px;

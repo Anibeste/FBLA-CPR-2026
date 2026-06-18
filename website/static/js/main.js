@@ -3,6 +3,103 @@
 document.addEventListener("DOMContentLoaded", () => {
   const csrfMeta = document.querySelector('meta[name="csrf-token"]');
   const csrfToken = csrfMeta ? csrfMeta.content : "";
+  const confirmDialog = document.getElementById("confirm-dialog");
+  const confirmTitle = confirmDialog
+    ? confirmDialog.querySelector("#confirm-dialog-title")
+    : null;
+  const confirmMessage = confirmDialog
+    ? confirmDialog.querySelector("#confirm-dialog-message")
+    : null;
+  const confirmOk = confirmDialog
+    ? confirmDialog.querySelector("[data-confirm-ok]")
+    : null;
+  const confirmCancel = confirmDialog
+    ? confirmDialog.querySelector("[data-confirm-cancel]")
+    : null;
+  let pendingConfirmForm = null;
+  let pendingConfirmSubmitter = null;
+  let returnFocusEl = null;
+
+  const closeConfirmDialog = () => {
+    if (!confirmDialog) return;
+    pendingConfirmForm = null;
+    pendingConfirmSubmitter = null;
+    confirmDialog.hidden = true;
+    confirmDialog.classList.remove("is-open");
+    confirmDialog.setAttribute("aria-hidden", "true");
+    if (returnFocusEl && typeof returnFocusEl.focus === "function") {
+      returnFocusEl.focus();
+    }
+    returnFocusEl = null;
+  };
+
+  const openConfirmDialog = (form, submitter) => {
+    if (!confirmDialog || !confirmTitle || !confirmMessage || !confirmOk) {
+      return false;
+    }
+
+    const title = form.dataset.confirmTitle || "Please confirm";
+    const message = form.dataset.confirmMessage || title;
+    const okText = form.dataset.confirmOkText || "Continue";
+
+    confirmTitle.textContent = title;
+    confirmMessage.textContent = message;
+    confirmOk.textContent = okText;
+
+    pendingConfirmForm = form;
+    pendingConfirmSubmitter = submitter || null;
+    returnFocusEl = submitter || document.activeElement;
+
+    confirmDialog.hidden = false;
+    confirmDialog.classList.add("is-open");
+    confirmDialog.setAttribute("aria-hidden", "false");
+
+    confirmCancel && confirmCancel.focus();
+    return true;
+  };
+
+  if (confirmDialog) {
+    confirmDialog.addEventListener("click", (event) => {
+      if (event.target === confirmDialog || event.target === confirmCancel) {
+        closeConfirmDialog();
+      }
+    });
+
+    confirmDialog.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeConfirmDialog();
+      }
+    });
+
+    confirmOk.addEventListener("click", () => {
+      if (!pendingConfirmForm) return;
+
+      const form = pendingConfirmForm;
+      const submitter = pendingConfirmSubmitter;
+      form.dataset.confirmed = "true";
+      closeConfirmDialog();
+
+      try {
+        if (submitter && typeof form.requestSubmit === "function") {
+          form.requestSubmit(submitter);
+        } else if (typeof form.requestSubmit === "function") {
+          form.requestSubmit();
+        } else {
+          form.submit();
+        }
+      } finally {
+        window.setTimeout(() => {
+          delete form.dataset.confirmed;
+        }, 0);
+      }
+    });
+
+    confirmCancel.addEventListener("click", (event) => {
+      event.preventDefault();
+      closeConfirmDialog();
+    });
+  }
 
   // Add CSRF tokens to all POST forms rendered by Jinja.
   document.querySelectorAll('form[method="POST"], form[method="post"]').forEach((form) => {
@@ -19,12 +116,16 @@ document.addEventListener("DOMContentLoaded", () => {
   // ── Hamburger menu ──────────────────────────────────────────────
   const hamburger = document.getElementById("hamburger");
   const mainNav = document.getElementById("main-nav");
+  const siteHeader = document.querySelector(".site-header");
 
   if (hamburger && mainNav) {
     hamburger.addEventListener("click", () => {
       const expanded = hamburger.getAttribute("aria-expanded") === "true";
       hamburger.setAttribute("aria-expanded", !expanded);
       mainNav.classList.toggle("open");
+      if (siteHeader) {
+        siteHeader.classList.remove("site-header--hidden");
+      }
     });
 
     // Close on nav link click (mobile)
@@ -43,6 +144,46 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   }
+
+  // Hide header on scroll down and show on scroll up
+  if (siteHeader) {
+    let lastScrollY = window.scrollY;
+    let ticking = false;
+
+    const updateHeaderVisibility = () => {
+      const currentY = window.scrollY;
+      const scrollingDown = currentY > lastScrollY;
+      const menuOpen = !!mainNav && mainNav.classList.contains("open");
+
+      if (menuOpen || currentY <= 12 || !scrollingDown) {
+        siteHeader.classList.remove("site-header--hidden");
+      } else {
+        siteHeader.classList.add("site-header--hidden");
+      }
+
+      lastScrollY = currentY;
+      ticking = false;
+    };
+
+    window.addEventListener("scroll", () => {
+      if (!ticking) {
+        window.requestAnimationFrame(updateHeaderVisibility);
+        ticking = true;
+      }
+    }, { passive: true });
+  }
+
+  // ── Native-styled confirmation modal ────────────────────────────
+  document.addEventListener("submit", (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    if (!form.hasAttribute("data-confirm") || form.dataset.confirmed === "true") return;
+
+    event.preventDefault();
+    if (openConfirmDialog(form, event.submitter || null)) {
+      return;
+    }
+  });
 
   // ── Flash auto-dismiss ───────────────────────────────────────────
   document.querySelectorAll(".flash-close").forEach((btn) => {

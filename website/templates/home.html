@@ -120,8 +120,7 @@ Businesses{% endblock %} {% block content %}
     <div class="hero-guide">
       <div class="hero-panel-top">
         <div>
-          <p class="guide-kicker">First steps</p>
-          <h2>New here? Start with these three moves.</h2>
+          <h2>New here? Start with these three steps.</h2>
         </div>
         <button
           type="button"
@@ -146,11 +145,10 @@ Businesses{% endblock %} {% block content %}
         <article class="guide-card">
           <span class="guide-step">3</span>
           <h3>Open and save</h3>
-          <p>View details, read reviews, and save favorites when you find a match.</p>
+          <p>View details and browse reviews to find a match.</p>
         </article>
         {% if user.is_authenticated %}
         <article class="guide-card guide-card-feature">
-          <span class="guide-step">4</span>
           <h3>Use members-only features</h3>
           <p>Visit your profile to save favorites, post reviews, and see personalized recommendations.</p>
           <ul class="feature-list">
@@ -161,7 +159,6 @@ Businesses{% endblock %} {% block content %}
         </article>
         {% else %}
         <article class="guide-card guide-card-feature">
-          <span class="guide-step">4</span>
           <h3>Unlock more features</h3>
           <p>Log in or sign up to save favorites, leave reviews, and get a personalized profile.</p>
           <div class="guide-actions">

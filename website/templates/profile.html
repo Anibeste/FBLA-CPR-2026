@@ -202,8 +202,21 @@
                   <span class="review-date">{{ review.created_at.strftime('%b %d, %Y') }}</span>
                 </div>
                 {% if review.body %}<p>{{ review.body }}</p>{% endif %}
-                <form action="{{ url_for('views.delete_review', review_id=review.id) }}" method="POST" class="inline-form">
-                  <button class="btn-ghost-danger small" onclick="return confirm('Delete review?')">Delete</button>
+                <form
+                  action="{{ url_for('views.delete_review', review_id=review.id) }}"
+                  method="POST"
+                  class="inline-form"
+                  data-confirm
+                  data-confirm-title="Delete review?"
+                  data-confirm-message="This will permanently remove your review."
+                  data-confirm-ok-text="Delete"
+                >
+                  <button
+                    type="submit"
+                    class="btn-ghost-danger small"
+                  >
+                    Delete
+                  </button>
                 </form>
               </div>
             {% endfor %}

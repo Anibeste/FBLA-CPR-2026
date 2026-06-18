@@ -107,6 +107,39 @@
     <!-- Main content area where page-specific content is injected -->
     <main id="main">{% block content %}{% endblock %}</main>
 
+    <!-- Shared confirmation modal used for destructive actions -->
+    <div
+      class="confirm-dialog"
+      id="confirm-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-dialog-title"
+      aria-describedby="confirm-dialog-message"
+      hidden
+    >
+      <div class="confirm-dialog__surface">
+        <div class="confirm-dialog__header">
+          <div class="confirm-dialog__icon" aria-hidden="true">!</div>
+          <div>
+            <h2 id="confirm-dialog-title">Please confirm</h2>
+            <p id="confirm-dialog-message"></p>
+          </div>
+        </div>
+        <div class="confirm-dialog__actions">
+          <button type="button" class="btn-ghost" data-confirm-cancel>
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="btn-ghost-danger confirm-dialog__confirm"
+            data-confirm-ok
+          >
+            Continue
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- Site footer with copyright and branding -->
     <footer class="site-footer">
       <div class="footer-inner">

@@ -72,7 +72,7 @@
 
   const style = el("style");
   style.textContent = `
-    .ai-widget-wrapper { position:fixed; right:20px; bottom:75px; z-index:1200; font-family:'DM Sans',sans-serif; }
+    .ai-widget-wrapper { position:fixed; right:20px; bottom:25px; z-index:1200; font-family:'DM Sans',sans-serif; }
 
     .ai-toggle {
       width:56px; height:56px; border-radius:28px; border:none;

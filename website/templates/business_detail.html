@@ -171,11 +171,14 @@
             action="{{ url_for('views.delete_review', review_id=user_review.id) }}"
             method="POST"
             class="review-delete-form"
+            data-confirm
+            data-confirm-title="Delete your review?"
+            data-confirm-message="This will permanently remove your review from this business."
+            data-confirm-ok-text="Delete"
           >
             <button
               type="submit"
               class="btn-ghost-danger"
-              onclick="return confirm('Delete your review?');"
             >
               Delete
             </button>
@@ -228,11 +231,14 @@
               action="{{ url_for('views.delete_review', review_id=review.id) }}"
               method="POST"
               class="inline-form"
+              data-confirm
+              data-confirm-title="Delete review?"
+              data-confirm-message="This will permanently remove the review."
+              data-confirm-ok-text="Delete"
             >
               <button
                 type="submit"
-                class="btn-ghost-danger small"
-                onclick="return confirm('Delete review?');"
+                class="btn-ghost-danger review-delete-btn"
               >
                 ✕ Remove
               </button>
