@@ -162,4 +162,10 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("beforeunload", stopAutoAdvance);
 
   syncState();
+
+  // ── Scroll to results after a search/filter submission ───────────────────
+  const resultsSection = document.getElementById("listings-section");
+  if (resultsSection && resultsSection.dataset.scrollToResults === "true") {
+    resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 });
