@@ -2,9 +2,10 @@
 from dotenv import load_dotenv
 import os
 from website import create_app
+from pathlib import Path
 
 # Load environment variables from .env file if it exists, enabling configuration management
-load_dotenv()
+load_dotenv(dotenv_path=Path(__file__).resolve().parent / ".env", override=True)
 
 # Initialize the Flask application instance with factory pattern
 app = create_app()
