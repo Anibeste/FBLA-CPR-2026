@@ -137,6 +137,49 @@ document.addEventListener("DOMContentLoaded", () => {
     form.appendChild(input);
   });
 
+  // ── Scrollbar interaction sizing ───────────────────────────────
+  const scrollbarInteractionClass = "scrollbar-interacting";
+  const scrollbarInteractionHitSize = 12;
+  const rootElement = document.documentElement;
+  let scrollbarInteractionActive = false;
+  let scrollbarInteractionTicking = false;
+
+  const updateScrollbarInteractionState = (event) => {
+    const hasVerticalScrollbar = rootElement.scrollHeight > window.innerHeight + 1;
+    const hasHorizontalScrollbar = rootElement.scrollWidth > window.innerWidth + 1;
+    const nearVerticalScrollbar =
+      hasVerticalScrollbar && event.clientX >= window.innerWidth - scrollbarInteractionHitSize;
+    const nearHorizontalScrollbar =
+      hasHorizontalScrollbar && event.clientY >= window.innerHeight - scrollbarInteractionHitSize;
+
+    scrollbarInteractionActive = nearVerticalScrollbar || nearHorizontalScrollbar;
+    rootElement.classList.toggle(scrollbarInteractionClass, scrollbarInteractionActive);
+  };
+
+  const scheduleScrollbarInteractionUpdate = (event) => {
+    if (scrollbarInteractionTicking) return;
+    scrollbarInteractionTicking = true;
+
+    window.requestAnimationFrame(() => {
+      updateScrollbarInteractionState(event);
+      scrollbarInteractionTicking = false;
+    });
+  };
+
+  window.addEventListener("pointermove", (event) => {
+    scheduleScrollbarInteractionUpdate(event);
+  }, { passive: true });
+
+  window.addEventListener("pointerleave", () => {
+    scrollbarInteractionActive = false;
+    rootElement.classList.remove(scrollbarInteractionClass);
+  });
+
+  window.addEventListener("blur", () => {
+    scrollbarInteractionActive = false;
+    rootElement.classList.remove(scrollbarInteractionClass);
+  });
+
   // ── Hamburger menu ──────────────────────────────────────────────
   const hamburger = document.getElementById("hamburger");
   const mainNav = document.getElementById("main-nav");
