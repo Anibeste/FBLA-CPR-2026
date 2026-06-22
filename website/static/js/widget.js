@@ -48,7 +48,7 @@
       <div id="tab-chat" class="ai-tab-panel" role="tabpanel">
         <div id="ai-messages" class="ai-messages" aria-live="polite" aria-atomic="false"></div>
         <form id="ai-form" class="ai-form">
-          <input id="ai-input" type="text" placeholder="Ask about businesses, deals, how to review…"
+          <input id="ai-input" type="text" placeholder="Ask about how to use the site…"
                  autocomplete="off" aria-label="Ask a question" required />
           <button type="submit" class="ai-send" aria-label="Send">↑</button>
         </form>
