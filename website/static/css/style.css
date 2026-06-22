@@ -4,6 +4,17 @@
    Palette: Deep navy, electric amber, warm white
    ═══════════════════════════════════════════════════════════ */
 
+/* ── Numeric font (DM Mono for digits 0–9 only) ────────────────── */
+@font-face {
+  font-family: "DM Sans";
+  src: local("DM Mono"),
+       url("https://fonts.gstatic.com/s/dmmono/v14/aFTR7PB1QTsUX8KYhh2aBYyMcKo.woff2") format("woff2");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039;
+}
+
 /* ── Tokens ────────────────────────────────────────────────────── */
 :root {
   --navy: #0f1b2d;
@@ -52,6 +63,7 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 /* ── Scrollbar ──────────────────────────────────────────────────── */
