@@ -58,7 +58,7 @@
           <div class="admin-logo-placeholder">🏪</div>
           {% endif %}
           <div>
-            <h3>{{ biz.name }}</h3>
+            <h3><a href="{{ url_for('views.business_detail', biz_id=biz.id) }}" target="_blank" class="admin-biz-link">{{ biz.name }}</a></h3>
             <!-- Category Badge: Visual indicator of business type -->
             <span class="category-badge">{{ biz.category }}</span>
           </div>

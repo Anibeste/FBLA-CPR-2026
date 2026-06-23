@@ -200,26 +200,21 @@
               <button type="button" class="btn-ghost" data-review-editor-close>
                 Cancel
               </button>
+              {% if user_review %}
+              <form
+                action="{{ url_for('views.delete_review', review_id=user_review.id) }}"
+                method="POST"
+                class="inline-form"
+                data-confirm
+                data-confirm-title="Delete your review?"
+                data-confirm-message="This will permanently remove your review from this business."
+                data-confirm-ok-text="Delete"
+              >
+                <button type="submit" class="btn-ghost-danger review-delete-btn">✕ Delete</button>
+              </form>
+              {% endif %}
             </div>
           </form>
-          {% if user_review %}
-          <form
-            action="{{ url_for('views.delete_review', review_id=user_review.id) }}"
-            method="POST"
-            class="review-delete-form"
-            data-confirm
-            data-confirm-title="Delete your review?"
-            data-confirm-message="This will permanently remove your review from this business."
-            data-confirm-ok-text="Delete"
-          >
-            <button
-              type="submit"
-              class="btn-ghost-danger"
-            >
-              Delete
-            </button>
-          </form>
-          {% endif %}
         </div>
         {% elif not user.is_authenticated %}
         <p class="review-cta">
@@ -229,7 +224,7 @@
         <div class="reviews-list">
           {% for review in biz.reviews | sort(attribute='created_at',
           reverse=True) %}
-          <div class="review-item">
+          <div class="review-item" {% if user.is_authenticated and user.id == review.user_id %}data-own-review{% endif %}>
             <div class="review-header">
               <strong
                 >{{ review.author.first_name }} {{ review.author.last_name[0]
@@ -276,7 +271,7 @@
                 type="submit"
                 class="btn-ghost-danger review-delete-btn"
               >
-                ✕ Remove
+                ✕ Delete
               </button>
             </form>
             {% if user.id == review.user_id %}
@@ -327,8 +322,11 @@
     const firstRating = editor.querySelector('input[name="rating"]');
     const bodyField = editor.querySelector('textarea[name="body"]');
 
+    const ownReview = document.querySelector("[data-own-review]");
+
     const openEditor = () => {
       editor.hidden = false;
+      if (ownReview) ownReview.hidden = true;
       openButtons.forEach((btn) => btn.setAttribute("aria-expanded", "true"));
       editor.scrollIntoView({ behavior: "smooth", block: "nearest" });
       setTimeout(() => {
@@ -339,6 +337,7 @@
 
     const closeEditor = () => {
       editor.hidden = true;
+      if (ownReview) ownReview.hidden = false;
       openButtons.forEach((btn) => btn.setAttribute("aria-expanded", "false"));
     };
 

@@ -34,7 +34,15 @@
           </div>
         {% elif biz.status == 'rejected' %}
           <div class="status-banner rejected">
-            ❌ Your business listing was <strong>not approved</strong>. Please contact support or update your listing and resubmit.
+            <div class="status-banner-body">
+              <span>❌ Your business listing was <strong>not approved</strong>. Update your listing and resubmit it for review.</span>
+              <div class="status-banner-actions">
+                <form action="{{ url_for('views.resubmit_business') }}" method="POST" style="display:inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn-primary">Resubmit for Review</button>
+                </form>
+              </div>
+            </div>
           </div>
         {% else %}
           <div class="status-banner approved">

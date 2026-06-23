@@ -13,6 +13,7 @@ Routes:
     /business/<id>          Business detail page (reviews, deals, favorite toggle)
     /profile                My profile (adapts to customer or business owner)
     /profile/edit           Edit business listing (business owners only)
+    /profile/resubmit       Resubmit a rejected business listing for admin review
     /admin                  Admin panel — verify businesses, moderate reviews
     /favorite/<id>          Toggle favorite bookmark (AJAX-friendly)
     /review/<id>            POST a new or updated star review
@@ -676,6 +677,23 @@ def profile():
         favorites=favorites,
         categories=CATEGORIES,
     )
+
+
+@views.route("/profile/resubmit", methods=["POST"])
+@login_required
+def resubmit_business():
+    """Resubmit a rejected business listing for admin review."""
+    biz = current_user.business
+    if not biz or current_user.account_type != "business":
+        flash("No business listing found.", category="error")
+        return redirect(url_for("views.profile"))
+    if biz.status != "rejected":
+        flash("Only rejected listings can be resubmitted.", category="error")
+        return redirect(url_for("views.profile"))
+    biz.status = "pending"
+    db.session.commit()
+    flash("Your listing has been resubmitted for review.", category="success")
+    return redirect(url_for("views.profile"))
 
 
 @views.route("/profile/edit", methods=["GET", "POST"])
