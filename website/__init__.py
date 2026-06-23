@@ -87,8 +87,17 @@ def create_app():
     # === Database Initialization ===
     # Create all database tables based on model definitions
     from .models import User
+    from sqlalchemy import inspect, text
     with app.app_context():
         db.create_all()
+        # Lightweight migration: add the Deal.starts_at column to pre-existing
+        # databases. create_all() only creates missing tables, never alters
+        # existing ones, so we patch the column in by hand if it's absent.
+        inspector = inspect(db.engine)
+        deal_columns = {col["name"] for col in inspector.get_columns("deal")}
+        if "starts_at" not in deal_columns:
+            db.session.execute(text("ALTER TABLE deal ADD COLUMN starts_at DATE"))
+            db.session.commit()
 
     # === Authentication & Session Management ===
     # Set up Flask-Login for user session management

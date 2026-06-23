@@ -520,7 +520,7 @@
     <div class="rep-masthead-inner">
       <div class="rep-eyebrow">⚡ BizBoost · Business Intelligence</div>
       <h1>
-        {% if q or category or rating_min or rating_max %}
+        {% if q or category or rating_min or rating_max or saved %}
           Filtered <span>Analysis Report</span>
         {% else %}
           Full <span>Analysis Report</span>
@@ -545,7 +545,10 @@
         {% if rating_max %}
           <span class="rep-chip active">Max Rating: {{ rating_max }}★</span>
         {% endif %}
-        {% if not q and not category and not rating_min and not rating_max %}
+        {% if saved %}
+          <span class="rep-chip active">❤️ Saved Only</span>
+        {% endif %}
+        {% if not q and not category and not rating_min and not rating_max and not saved %}
           <span class="rep-chip">All Approved Businesses</span>
         {% endif %}
       </div>
@@ -554,7 +557,7 @@
         <button type="button" class="rep-btn rep-btn-customize" id="repCustomizeToggle">
           ⚙ Customize Report
         </button>
-        <a href="{{ url_for('views.home', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max) }}" class="rep-btn rep-btn-back">
+        <a href="{{ url_for('views.home', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="rep-btn rep-btn-back">
           ← Back to Results
         </a>
         <button class="rep-btn rep-btn-print" onclick="window.print()">

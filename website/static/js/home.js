@@ -193,4 +193,5 @@ document.addEventListener("DOMContentLoaded", () => {
   if (resultsSection && shouldScrollToResults) {
     resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
   }
+
 });

@@ -11,7 +11,7 @@ Tables:
 
 from . import db
 from flask_login import UserMixin
-from datetime import datetime
+from datetime import datetime, date
 
 
 class User(db.Model, UserMixin):
@@ -165,18 +165,38 @@ class Deal(db.Model):
     
     Fields:
         - code: Optional promotional code (email/SMS distribution)
+        - starts_at: Deal start date (null = no scheduled start; cannot be upcoming)
         - expires_at: Deal expiration date (null = no expiration)
         - active: Toggle to enable/disable deal visibility (soft delete)
-        
+
     Relationships:
         - business: Business offering the deal (one business, many deals)
+
+    Properties:
+        - status: Temporal state ('expired', 'upcoming', or 'active')
     """
     id          = db.Column(db.Integer, primary_key=True)
     business_id = db.Column(db.Integer, db.ForeignKey("business.id"), nullable=False)
     title       = db.Column(db.String(200), nullable=False)
     description = db.Column(db.String(500))
     code        = db.Column(db.String(50))
+    starts_at   = db.Column(db.Date, nullable=True)
     expires_at  = db.Column(db.Date, nullable=True)
     active      = db.Column(db.Boolean, default=True)
 
     business    = db.relationship("Business", back_populates="deals")
+
+    @property
+    def status(self):
+        """Temporal status used for display tinting and filtering.
+
+        A deal is 'expired' once its expiry date has passed, 'upcoming' if it
+        has a start date that is still in the future, otherwise 'active'.
+        A deal with no start date can never be 'upcoming'.
+        """
+        today = date.today()
+        if self.expires_at is not None and self.expires_at < today:
+            return "expired"
+        if self.starts_at is not None and self.starts_at > today:
+            return "upcoming"
+        return "active"

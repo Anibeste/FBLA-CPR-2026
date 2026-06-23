@@ -95,6 +95,12 @@ Businesses{% endblock %} {% block content %}
             Name (Z to A)
           </option>
         </select>
+        {% if user.is_authenticated %}
+        <select name="saved" aria-label="Saved businesses filter">
+          <option value="">All businesses</option>
+          <option value="true" {% if saved == "true" %}selected{% endif %}>❤️ Saved only</option>
+        </select>
+        {% endif %}
         <button type="submit" class="btn-primary">Search</button>
       </div>
     </form>
@@ -214,20 +220,20 @@ Businesses{% endblock %} {% block content %}
   <div class="listings-header">
     <div class="header-top">
       <h2>
-        {% if q or category or rating_min or rating_max %} Results{% if q %} for "<strong>{{ q }}</strong>"{%
-        endif %}{% if category %} in <strong>{{ category }}</strong>{% endif %} {%
+        {% if q or category or rating_min or rating_max or saved%} Results{% if q %} for "<strong>{{ q }}</strong>"{%
+        endif %}{% if category %} in <strong>{{ category }}</strong>{% endif %}{% if saved %} in <strong>Saved Businesses</strong>{% endif %} {%
         else %} All Businesses {% endif %}
         <span class="count-badge">{{ business_total }}</span>
       </h2>
-      {% if q or category or rating_min or rating_max %}
+      {% if q or category or rating_min or rating_max or saved %}
       <a href="/" class="btn-ghost">Clear filters ✕</a>
       {% endif %}
     </div>
     <div class="export-controls">
-      <a href="{{ url_for('views.report', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max) }}" class="btn-ghost">📊 View Report</a>
-      <a href="{{ url_for('views.export', format='json', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max) }}" class="btn-ghost">📥 Export JSON</a>
-      <a href="{{ url_for('views.export', format='csv', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max) }}" class="btn-ghost">📥 Export CSV</a>
-      <a href="{{ url_for('views.export', format='xlsx', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max) }}" class="btn-ghost">📥 Export Excel</a>
+      <a href="{{ url_for('views.report', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost">📊 View Report</a>
+      <a href="{{ url_for('views.export', format='json', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost">📥 Export JSON</a>
+      <a href="{{ url_for('views.export', format='csv', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost">📥 Export CSV</a>
+      <a href="{{ url_for('views.export', format='xlsx', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost">📥 Export Excel</a>
     </div>
   </div>
 
@@ -310,7 +316,7 @@ Businesses{% endblock %} {% block content %}
       <a
         class="pagination-page"
         data-preserve-scroll
-        href="{{ url_for('views.home', page=business_page - 1, q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max) }}"
+        href="{{ url_for('views.home', page=business_page - 1, q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}"
       >
         Previous
       </a>
@@ -325,7 +331,7 @@ Businesses{% endblock %} {% block content %}
       <a
         class="pagination-page"
         data-preserve-scroll
-        href="{{ url_for('views.home', page=page_num, q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max) }}"
+        href="{{ url_for('views.home', page=page_num, q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}"
       >
         {{ page_num }}
       </a>
@@ -336,7 +342,7 @@ Businesses{% endblock %} {% block content %}
       <a
         class="pagination-page"
         data-preserve-scroll
-        href="{{ url_for('views.home', page=business_page + 1, q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max) }}"
+        href="{{ url_for('views.home', page=business_page + 1, q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}"
       >
         Next
       </a>

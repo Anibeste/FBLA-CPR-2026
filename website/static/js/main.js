@@ -493,4 +493,34 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // ── Auto-growing textareas ───────────────────────────────────────
+  // Any textarea[data-autogrow] expands to fit its content as the user types
+  // (and wraps), so long entries never hide behind a scrollbar.
+  document.querySelectorAll("textarea[data-autogrow]").forEach((textarea) => {
+    const grow = () => {
+      textarea.style.height = "auto";
+      textarea.style.height = `${textarea.scrollHeight}px`;
+    };
+    textarea.addEventListener("input", grow);
+    // Defer once so the initial measurement uses the rendered layout.
+    window.requestAnimationFrame(grow);
+  });
+
+  // ── Character-count trackers ─────────────────────────────────────
+  // Pairs a field[data-char-count] with a [data-char-current] span in the same
+  // .form-group, surfacing how close the user is to the maxlength limit.
+  document
+    .querySelectorAll("[data-char-count]")
+    .forEach((field) => {
+      const counter = field
+        .closest(".form-group")
+        ?.querySelector("[data-char-current]");
+      if (!counter) return;
+      const update = () => {
+        counter.textContent = field.value.length;
+      };
+      field.addEventListener("input", update);
+      update();
+    });
+
 });

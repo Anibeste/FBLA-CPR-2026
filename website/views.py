@@ -34,9 +34,17 @@ from math import ceil
 from pathlib import Path
 from groq import Groq
 from flask import Response, send_file, make_response, send_from_directory
-from datetime import datetime, date
-from flask import (Blueprint, current_app, render_template, request,
-                   redirect, url_for, flash, jsonify)
+from datetime import datetime
+from flask import (
+    Blueprint,
+    current_app,
+    render_template,
+    request,
+    redirect,
+    url_for,
+    flash,
+    jsonify,
+)
 from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
 from sqlalchemy import or_
@@ -48,8 +56,16 @@ from .models import Business, Review, Favorite, Deal, User
 views = Blueprint("views", __name__)
 
 # Predefined business categories for dropdowns and filtering
-CATEGORIES = ["Food & Drink", "Retail", "Services", "Health & Beauty",
-              "Entertainment", "Education", "Home & Garden", "Other"]
+CATEGORIES = [
+    "Food & Drink",
+    "Retail",
+    "Services",
+    "Health & Beauty",
+    "Entertainment",
+    "Education",
+    "Home & Garden",
+    "Other",
+]
 # Path to AI system prompt file in project root
 PROMPT_PATH = Path(__file__).resolve().parent.parent / "AI_SYSTEM_PROMPT.md"
 # Allowed file extensions for image uploads (logos, profile pics)
@@ -57,9 +73,10 @@ ALLOWED_UPLOAD_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
 
 # ─── helpers ────────────────────────────────────────────────────────────────
 
+
 def save_upload(file_obj):
     """Save an uploaded file and return its filename, or None.
-    
+
     Generates a unique filename to prevent conflicts, validates file extension,
     and saves to the configured upload folder. Raises ValueError for invalid types.
     """
@@ -76,7 +93,7 @@ def save_upload(file_obj):
 @views.route("/uploads/<path:filename>")
 def uploaded_file(filename):
     """Serve uploaded files from the upload directory.
-    
+
     Provides secure access to user-uploaded images (logos, profile pictures).
     """
     return send_from_directory(current_app.config["UPLOAD_FOLDER"], filename)
@@ -84,13 +101,17 @@ def uploaded_file(filename):
 
 def is_favorited(business_id):
     """Check if the current user has favorited a specific business.
-    
+
     Returns False for unauthenticated users or if no favorite record exists.
     """
     if not current_user.is_authenticated:
         return False
-    return Favorite.query.filter_by(
-        user_id=current_user.id, business_id=business_id).first() is not None
+    return (
+        Favorite.query.filter_by(
+            user_id=current_user.id, business_id=business_id
+        ).first()
+        is not None
+    )
 
 
 def load_home_carousel_images():
@@ -110,7 +131,7 @@ def load_home_carousel_images():
 
 def load_ai_system_prompt():
     """Load the shared AI system prompt from the repo root.
-    
+
     Falls back to a default prompt if the file cannot be read.
     Used to configure the AI assistant's behavior and context.
     """
@@ -160,19 +181,21 @@ def paginate_items(items, page, per_page):
 
 # ─── Home / Search ──────────────────────────────────────────────────────────
 
+
 @views.route("/")
 def home():
     """Main homepage with business search and filtering.
-    
+
     Supports full-text search across business names, descriptions, tags, and categories.
     Includes rating filters, multiple sorting options, and favorite status display.
     Only shows approved businesses to regular users.
     """
-    q        = request.args.get("q", "").strip()
+    q = request.args.get("q", "").strip()
     category = request.args.get("category", "")
-    sort     = request.args.get("sort", "name_az")
+    sort = request.args.get("sort", "name_az")
     rating_min = request.args.get("rating_min", "")
     rating_max = request.args.get("rating_max", "")
+    saved = request.args.get("saved", "")
     page = request.args.get("page", 1)
 
     # Start with approved businesses only
@@ -182,15 +205,20 @@ def home():
     if q:
         like = f"%{q}%"
         query = query.join(User).filter(
-            or_(Business.name.ilike(like),
+            or_(
+                Business.name.ilike(like),
                 Business.description.ilike(like),
                 Business.tags.ilike(like),
-                Business.category.ilike(like))
+                Business.category.ilike(like),
+            )
         )
 
     # Filter by category if specified
     if category:
         query = query.filter_by(category=category)
+
+    if saved and current_user.is_authenticated:
+        query = query.join(Favorite).filter(Favorite.user_id == current_user.id)
 
     businesses = query.all()
 
@@ -229,11 +257,21 @@ def home():
     if current_user.is_authenticated:
         fav_ids = {f.business_id for f in current_user.favorites}
 
+    if saved and current_user.is_authenticated:
+        businesses = [b for b in businesses if b.id in fav_ids]
+
     return render_template(
-        "home.html", user=current_user,
-        businesses=businesses, categories=CATEGORIES,
-        q=q, category=category, sort=sort, fav_ids=fav_ids,
-        rating_min=rating_min, rating_max=rating_max,
+        "home.html",
+        user=current_user,
+        businesses=businesses,
+        categories=CATEGORIES,
+        q=q,
+        category=category,
+        sort=sort,
+        fav_ids=fav_ids,
+        rating_min=rating_min,
+        rating_max=rating_max,
+        saved=saved,
         business_total=pagination["total"],
         business_page=pagination["page"],
         business_total_pages=pagination["total_pages"],
@@ -248,18 +286,20 @@ def home():
 
 # ─── Business Detail ────────────────────────────────────────────────────────
 
+
 @views.route("/business/<int:biz_id>")
 def business_detail(biz_id):
     """Display detailed business page with reviews, deals, and favorite status.
-    
+
     Only shows approved businesses to regular users. Business owners and admins
     can view their own pending listings. Includes user's existing review if any.
     """
     biz = Business.query.get_or_404(biz_id)
     # Access control: only approved businesses visible to public
     if biz.status != "approved" and not (
-            current_user.is_authenticated and
-            (current_user.is_admin or current_user.id == biz.user_id)):
+        current_user.is_authenticated
+        and (current_user.is_admin or current_user.id == biz.user_id)
+    ):
         flash("This business listing is not available.", category="error")
         return redirect(url_for("views.home"))
 
@@ -267,28 +307,34 @@ def business_detail(biz_id):
     user_review = None
     if current_user.is_authenticated:
         user_review = Review.query.filter_by(
-            business_id=biz_id, user_id=current_user.id).first()
+            business_id=biz_id, user_id=current_user.id
+        ).first()
 
     # Check if user has favorited this business
     favorited = is_favorited(biz_id)
-    # Get active deals (not expired and enabled)
-    active_deals = [d for d in biz.deals if d.active and
-                    (d.expires_at is None or d.expires_at >= date.today())]
+    # Public-facing deals: everything not soft-deleted. The template groups
+    # these by their temporal status (active / upcoming / expired) and lets
+    # the visitor filter them, so we hand over the full enabled set here.
+    public_deals = [d for d in biz.deals if d.active]
 
     return render_template(
-        "business_detail.html", user=current_user,
-        biz=biz, user_review=user_review,
-        favorited=favorited, active_deals=active_deals,
+        "business_detail.html",
+        user=current_user,
+        biz=biz,
+        user_review=user_review,
+        favorited=favorited,
+        public_deals=public_deals,
     )
 
 
 # ─── Favorite Toggle ────────────────────────────────────────────────────────
 
+
 @views.route("/favorite/<int:biz_id>", methods=["POST"])
 @login_required
 def toggle_favorite(biz_id):
     """Toggle favorite status for a business (add/remove bookmark).
-    
+
     Supports both AJAX requests (returns JSON) and regular form posts (redirects).
     Creates or deletes Favorite record based on current state.
     """
@@ -316,18 +362,19 @@ def toggle_favorite(biz_id):
 
 # ─── Review ─────────────────────────────────────────────────────────────────
 
+
 @views.route("/review/<int:biz_id>", methods=["POST"])
 @login_required
 def post_review(biz_id):
     """Create or update a customer review for a business.
-    
+
     Validates rating (1-5) and review length. Updates existing review if one exists,
     otherwise creates a new one. Only one review per user per business allowed.
     """
     biz = Business.query.get_or_404(biz_id)
 
     rating = int(request.form.get("rating", 0))
-    body   = request.form.get("body", "").strip()
+    body = request.form.get("body", "").strip()
 
     # Validate rating is in the accepted 1–5 range
     if rating < 1 or rating > 5:
@@ -341,21 +388,24 @@ def post_review(biz_id):
 
     # Check if user already has a review for this business
     existing = Review.query.filter_by(
-        business_id=biz_id, user_id=current_user.id).first()
+        business_id=biz_id, user_id=current_user.id
+    ).first()
 
     if existing:
         # Update existing review
         existing.rating = rating
-        existing.body   = body
+        existing.body = body
         flash("Review updated!", category="success")
     else:
         # Create new review
-        db.session.add(Review(
-            business_id=biz_id,
-            user_id=current_user.id,
-            rating=rating,
-            body=body,
-        ))
+        db.session.add(
+            Review(
+                business_id=biz_id,
+                user_id=current_user.id,
+                rating=rating,
+                body=body,
+            )
+        )
         flash("Review posted!", category="success")
 
     db.session.commit()
@@ -366,7 +416,7 @@ def post_review(biz_id):
 @login_required
 def delete_review(review_id):
     """Delete a review (user can delete their own, admin can delete any).
-    
+
     Access control: users can only delete their own reviews unless they're admin.
     """
     review = Review.query.get_or_404(review_id)
@@ -423,10 +473,11 @@ def ai_chat():
 
 # ─── Export ─────────────────────────────────────────────────────────────────
 
+
 @views.route("/export")
 def export():
     """Export filtered business data in CSV, Excel, or JSON format.
-    
+
     Reuses the same filtering logic as the home page to ensure consistency.
     Supports multiple export formats with proper headers and filenames.
     """
@@ -443,10 +494,12 @@ def export():
     if q:
         like = f"%{q}%"
         query = query.join(User).filter(
-            or_(Business.name.ilike(like),
+            or_(
+                Business.name.ilike(like),
                 Business.description.ilike(like),
                 Business.tags.ilike(like),
-                Business.category.ilike(like))
+                Business.category.ilike(like),
+            )
         )
     if category:
         query = query.filter_by(category=category)
@@ -483,19 +536,21 @@ def export():
     # Build simple serializable rows
     rows = []
     for b in businesses:
-        rows.append({
-            "id": b.id,
-            "name": b.name,
-            "category": b.category,
-            "description": b.description or "",
-            "address": b.address or "",
-            "phone": b.phone or "",
-            "website": b.website or "",
-            "avg_rating": b.avg_rating,
-            "review_count": b.review_count,
-            "tags": b.tags or "",
-            "created_at": b.created_at.isoformat(),
-        })
+        rows.append(
+            {
+                "id": b.id,
+                "name": b.name,
+                "category": b.category,
+                "description": b.description or "",
+                "address": b.address or "",
+                "phone": b.phone or "",
+                "website": b.website or "",
+                "avg_rating": b.avg_rating,
+                "review_count": b.review_count,
+                "tags": b.tags or "",
+                "created_at": b.created_at.isoformat(),
+            }
+        )
 
     ts = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
     filename_base = f"bizboost_export_{ts}"
@@ -503,12 +558,16 @@ def export():
     if fmt == "csv":
         # Generate CSV in memory
         si = io.StringIO()
-        writer = csv.DictWriter(si, fieldnames=list(rows[0].keys()) if rows else ["id","name"])
+        writer = csv.DictWriter(
+            si, fieldnames=list(rows[0].keys()) if rows else ["id", "name"]
+        )
         writer.writeheader()
         for r in rows:
             writer.writerow(r)
         output = make_response(si.getvalue())
-        output.headers["Content-Disposition"] = f"attachment; filename={filename_base}.csv"
+        output.headers["Content-Disposition"] = (
+            f"attachment; filename={filename_base}.csv"
+        )
         output.headers["Content-Type"] = "text/csv; charset=utf-8"
         return output
 
@@ -522,17 +581,21 @@ def export():
             bio,
             as_attachment=True,
             download_name=f"{filename_base}.xlsx",
-            mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         )
 
     else:  # json
         js = json.dumps(rows, default=str)
         output = make_response(js)
-        output.headers["Content-Disposition"] = f"attachment; filename={filename_base}.json"
+        output.headers["Content-Disposition"] = (
+            f"attachment; filename={filename_base}.json"
+        )
         output.headers["Content-Type"] = "application/json"
         return output
 
+
 # ─── Smart Recommendations ───────────────────────────────────────────────────
+
 
 @views.route("/api/recommendations")
 @login_required
@@ -552,9 +615,9 @@ def recommendations():
     Returns JSON: { "businesses": [ {id, name, category, avg_rating, logo_url} ] }
     """
     # Gather categories the user has shown interest in via reviews and saves
-    reviewed_ids   = {r.business_id for r in current_user.reviews}
+    reviewed_ids = {r.business_id for r in current_user.reviews}
     favorited_cats = {f.business.category for f in current_user.favorites if f.business}
-    reviewed_cats  = {r.business.category for r in current_user.reviews   if r.business}
+    reviewed_cats = {r.business.category for r in current_user.reviews if r.business}
     preferred_cats = favorited_cats | reviewed_cats  # union of both signals
 
     # Score every approved business not yet reviewed by this user
@@ -562,11 +625,11 @@ def recommendations():
     scored = []
     for biz in candidates:
         if biz.id in reviewed_ids:
-            continue                         # skip already-reviewed businesses
+            continue  # skip already-reviewed businesses
         score = 0
         if biz.category in preferred_cats:
-            score += 2                       # strong preference signal
-        score += min(biz.review_count, 5)    # popularity (capped to avoid bias)
+            score += 2  # strong preference signal
+        score += min(biz.review_count, 5)  # popularity (capped to avoid bias)
         scored.append((score, biz))
 
     # Sort descending by score, take top 6
@@ -579,34 +642,39 @@ def recommendations():
         all_biz.sort(key=lambda b: b.avg_rating, reverse=True)
         top = all_biz[:6]
 
-    return jsonify({
-        "businesses": [
-            {
-                "id":         b.id,
-                "name":       b.name,
-                "category":   b.category,
-                "avg_rating": b.avg_rating,
-                "logo_url":   b.logo_url or "",
-            }
-            for b in top
-        ]
-    })
+    return jsonify(
+        {
+            "businesses": [
+                {
+                    "id": b.id,
+                    "name": b.name,
+                    "category": b.category,
+                    "avg_rating": b.avg_rating,
+                    "logo_url": b.logo_url or "",
+                }
+                for b in top
+            ]
+        }
+    )
 
 
 # ─── Profile ────────────────────────────────────────────────────────────────
+
 
 @views.route("/profile")
 @login_required
 def profile():
     """Display user profile page with favorites and account management.
-    
+
     Adapts content based on account type: customers see favorites,
     business owners see their business management options.
     """
     favorites = [f.business for f in current_user.favorites]
     return render_template(
-        "profile.html", user=current_user,
-        favorites=favorites, categories=CATEGORIES,
+        "profile.html",
+        user=current_user,
+        favorites=favorites,
+        categories=CATEGORIES,
     )
 
 
@@ -614,7 +682,7 @@ def profile():
 @login_required
 def edit_business():
     """Edit business listing details (business owners only).
-    
+
     Handles both displaying the edit form and processing updates.
     Validates business ownership and handles logo uploads.
     """
@@ -630,13 +698,13 @@ def edit_business():
 
     if request.method == "POST":
         # Update business fields from form data
-        biz.name        = request.form.get("name", biz.name).strip()
-        biz.category    = request.form.get("category", biz.category)
+        biz.name = request.form.get("name", biz.name).strip()
+        biz.category = request.form.get("category", biz.category)
         biz.description = request.form.get("description", "").strip()
-        biz.address     = request.form.get("address", "").strip()
-        biz.phone       = request.form.get("phone", "").strip()
-        biz.website     = request.form.get("website", "").strip()
-        biz.tags        = request.form.get("tags", "").strip()
+        biz.address = request.form.get("address", "").strip()
+        biz.phone = request.form.get("phone", "").strip()
+        biz.website = request.form.get("website", "").strip()
+        biz.tags = request.form.get("tags", "").strip()
 
         # Handle logo upload if provided
         logo = request.files.get("logo")
@@ -644,7 +712,10 @@ def edit_business():
             try:
                 biz.logo_url = save_upload(logo)
             except ValueError:
-                flash("Please upload a PNG, JPG, JPEG, GIF, or WEBP image.", category="error")
+                flash(
+                    "Please upload a PNG, JPG, JPEG, GIF, or WEBP image.",
+                    category="error",
+                )
                 return redirect(url_for("views.edit_business"))
 
         db.session.commit()
@@ -653,18 +724,21 @@ def edit_business():
 
     # GET request: display edit form
     return render_template(
-        "edit_business.html", user=current_user,
-        biz=biz, categories=CATEGORIES,
+        "edit_business.html",
+        user=current_user,
+        biz=biz,
+        categories=CATEGORIES,
     )
 
 
 # ─── Deals ──────────────────────────────────────────────────────────────────
 
+
 @views.route("/deal/add", methods=["POST"])
 @login_required
 def add_deal():
     """Add a new promotional deal to a business listing (business owners only).
-    
+
     Validates ownership, required fields, and optional expiration date format.
     Deals are created as active by default.
     """
@@ -673,16 +747,34 @@ def add_deal():
         flash("Only business owners can add deals.", category="error")
         return redirect(url_for("views.profile"))
 
-    biz         = current_user.business
-    title       = request.form.get("title", "").strip()
+    biz = current_user.business
+    title = request.form.get("title", "").strip()
     description = request.form.get("description", "").strip()
-    code        = request.form.get("code", "").strip()
+    code = request.form.get("code", "").strip()
+    starts_str = request.form.get("starts_at", "")
     expires_str = request.form.get("expires_at", "")
 
-    # Validation: title is required
+    deals_anchor = url_for("views.profile") + "#manage-deals"
+
+    # Validation: title and short description are required
     if not title:
         flash("Deal title is required.", category="error")
-        return redirect(url_for("views.profile"))
+        return redirect(deals_anchor)
+    if not description:
+        flash("A short description is required.", category="error")
+        return redirect(deals_anchor)
+    if len(description) > 500:
+        flash("Description must be 500 characters or fewer.", category="error")
+        return redirect(deals_anchor)
+
+    # Parse optional start date
+    starts = None
+    if starts_str:
+        try:
+            starts = datetime.strptime(starts_str, "%Y-%m-%d").date()
+        except ValueError:
+            flash("Invalid start date.", category="error")
+            return redirect(deals_anchor)
 
     # Parse optional expiration date
     expires = None
@@ -691,23 +783,34 @@ def add_deal():
             expires = datetime.strptime(expires_str, "%Y-%m-%d").date()
         except ValueError:
             flash("Invalid expiry date.", category="error")
-            return redirect(url_for("views.profile"))
+            return redirect(deals_anchor)
+
+    # Start date cannot fall after the expiry date
+    if starts and expires and starts > expires:
+        flash("Start date must be on or before the expiry date.", category="error")
+        return redirect(deals_anchor)
 
     # Create and save the deal
-    db.session.add(Deal(
-        business_id=biz.id, title=title,
-        description=description, code=code, expires_at=expires,
-    ))
+    db.session.add(
+        Deal(
+            business_id=biz.id,
+            title=title,
+            description=description,
+            code=code,
+            starts_at=starts,
+            expires_at=expires,
+        )
+    )
     db.session.commit()
     flash("Deal added!", category="success")
-    return redirect(url_for("views.profile"))
+    return redirect(deals_anchor)
 
 
 @views.route("/deal/delete/<int:deal_id>", methods=["POST"])
 @login_required
 def delete_deal(deal_id):
     """Delete a promotional deal (business owner or admin only).
-    
+
     Validates ownership before allowing deletion.
     """
     deal = Deal.query.get_or_404(deal_id)
@@ -723,11 +826,12 @@ def delete_deal(deal_id):
 
 # ─── Admin Panel ────────────────────────────────────────────────────────────
 
+
 @views.route("/admin")
 @login_required
 def admin():
     """Admin dashboard for moderating the platform.
-    
+
     Displays pending business approvals, user management, and recent reviews.
     Only accessible to users with admin privileges.
     """
@@ -749,15 +853,22 @@ def admin():
     users_total = len(all_users)
     reviews_total = len(flagged_reviews)
 
-    pending_total_pages = max(1, ceil(pending_total / pending_page_size)) if pending_total else 1
-    users_total_pages = max(1, ceil(users_total / users_page_size)) if users_total else 1
-    reviews_total_pages = max(1, ceil(reviews_total / reviews_page_size)) if reviews_total else 1
+    pending_total_pages = (
+        max(1, ceil(pending_total / pending_page_size)) if pending_total else 1
+    )
+    users_total_pages = (
+        max(1, ceil(users_total / users_page_size)) if users_total else 1
+    )
+    reviews_total_pages = (
+        max(1, ceil(reviews_total / reviews_page_size)) if reviews_total else 1
+    )
     pending_first_count = min(pending_page_size, pending_total) if pending_total else 0
     users_first_count = min(users_page_size, users_total) if users_total else 0
     reviews_first_count = min(reviews_page_size, reviews_total) if reviews_total else 0
 
     return render_template(
-        "admin.html", user=current_user,
+        "admin.html",
+        user=current_user,
         pending_biz=pending_biz,
         all_users=all_users,
         flagged_reviews=flagged_reviews,
@@ -783,7 +894,7 @@ def admin():
 @login_required
 def approve_biz(biz_id):
     """Approve a pending business listing (admin only).
-    
+
     Changes status to 'approved' and marks business owner as verified.
     """
     # Access control: admin only
@@ -802,7 +913,7 @@ def approve_biz(biz_id):
 @login_required
 def reject_biz(biz_id):
     """Reject a pending business listing (admin only).
-    
+
     Changes status to 'rejected' - business remains hidden from public.
     """
     # Access control: admin only
@@ -820,7 +931,7 @@ def reject_biz(biz_id):
 @login_required
 def toggle_user(uid):
     """Suspend or restore a user account (admin only).
-    
+
     Toggles the is_active_acct flag to enable/disable login access.
     """
     # Access control: admin only
@@ -839,7 +950,7 @@ def toggle_user(uid):
 @login_required
 def admin_delete_review(review_id):
     """Delete any review as admin (moderation tool).
-    
+
     Allows admins to remove inappropriate or spam reviews.
     """
     # Access control: admin only
@@ -857,7 +968,7 @@ def admin_delete_review(review_id):
 @login_required
 def admin_delete_user(uid):
     """Permanently delete a user and all associated data (business, reviews, favorites, deals).
-    
+
     Cascading delete operation - removes all user content from the platform.
     Cannot delete admin accounts for safety.
     """
@@ -874,11 +985,15 @@ def admin_delete_user(uid):
     # SQLAlchemy cascade will handle deleting related records
     db.session.delete(u)
     db.session.commit()
-    flash(f"User {user_email} and all associated data permanently deleted.", category="success")
+    flash(
+        f"User {user_email} and all associated data permanently deleted.",
+        category="success",
+    )
     return redirect(url_for("views.admin"))
 
 
 # ─── Analysis Report ─────────────────────────────────────────────────────────
+
 
 @views.route("/report")
 def report():
@@ -890,11 +1005,12 @@ def report():
     by show_* boolean params (set via the in-page "Customize Report" form)
     so users can choose which parts of the report are displayed.
     """
-    q          = request.args.get("q", "").strip()
-    category   = request.args.get("category", "")
-    sort       = request.args.get("sort", "newest")
+    q = request.args.get("q", "").strip()
+    category = request.args.get("category", "")
+    sort = request.args.get("sort", "newest")
     rating_min = request.args.get("rating_min", "")
     rating_max = request.args.get("rating_max", "")
+    saved = request.args.get("saved", "")
 
     # ── Section visibility toggles ──
     # If this request didn't come from the customize form (no "customized"
@@ -907,10 +1023,10 @@ def report():
             return True
         return request.args.get(name) == "1"
 
-    show_kpi       = show_flag("show_kpi")
-    show_charts    = show_flag("show_charts")
+    show_kpi = show_flag("show_kpi")
+    show_charts = show_flag("show_charts")
     show_cat_table = show_flag("show_cat_table")
-    show_rankings  = show_flag("show_rankings")
+    show_rankings = show_flag("show_rankings")
     show_cat_chart = show_flag("show_cat_chart")
 
     # ── Same filtering logic as home / export ──
@@ -918,10 +1034,12 @@ def report():
     if q:
         like = f"%{q}%"
         query = query.join(User).filter(
-            or_(Business.name.ilike(like),
+            or_(
+                Business.name.ilike(like),
                 Business.description.ilike(like),
                 Business.tags.ilike(like),
-                Business.category.ilike(like))
+                Business.category.ilike(like),
+            )
         )
     if category:
         query = query.filter_by(category=category)
@@ -941,25 +1059,31 @@ def report():
     if rmax is not None:
         businesses = [b for b in businesses if b.avg_rating <= rmax]
 
+    if saved and current_user.is_authenticated:
+        fav_ids = {f.business_id for f in current_user.favorites}
+        businesses = [b for b in businesses if b.id in fav_ids]
+
     # ── Summary stats ──
     total_businesses = len(businesses)
-    all_reviews      = [r for b in businesses for r in b.reviews]
-    total_reviews    = len(all_reviews)
-    all_ratings      = [r.rating for r in all_reviews]
-    avg_rating_global = round(sum(all_ratings) / len(all_ratings), 2) if all_ratings else 0
-    total_deals      = sum(len(b.deals) for b in businesses)
-    total_favorites  = sum(len(b.favorites) for b in businesses)
+    all_reviews = [r for b in businesses for r in b.reviews]
+    total_reviews = len(all_reviews)
+    all_ratings = [r.rating for r in all_reviews]
+    avg_rating_global = (
+        round(sum(all_ratings) / len(all_ratings), 2) if all_ratings else 0
+    )
+    total_deals = sum(len(b.deals) for b in businesses)
+    total_favorites = sum(len(b.favorites) for b in businesses)
 
     # ── Category breakdown ──
     from collections import Counter, defaultdict
-    cat_counts   = Counter(b.category for b in businesses)
-    cat_ratings  = defaultdict(list)
+
+    cat_counts = Counter(b.category for b in businesses)
+    cat_ratings = defaultdict(list)
     for b in businesses:
         if b.reviews:
             cat_ratings[b.category].append(b.avg_rating)
     cat_avg_ratings = {
-        cat: round(sum(vals) / len(vals), 2)
-        for cat, vals in cat_ratings.items()
+        cat: round(sum(vals) / len(vals), 2) for cat, vals in cat_ratings.items()
     }
 
     # ── Rating distribution (1-5) ──
@@ -969,24 +1093,27 @@ def report():
     # ── Top 5 by rating (min 1 review) ──
     top_rated = sorted(
         [b for b in businesses if b.review_count > 0],
-        key=lambda b: (b.avg_rating, b.review_count), reverse=True
+        key=lambda b: (b.avg_rating, b.review_count),
+        reverse=True,
     )[:5]
 
     # ── Most reviewed ──
     most_reviewed = sorted(businesses, key=lambda b: b.review_count, reverse=True)[:5]
 
     # ── Most favorited ──
-    most_favorited = sorted(businesses, key=lambda b: len(b.favorites), reverse=True)[:5]
+    most_favorited = sorted(businesses, key=lambda b: len(b.favorites), reverse=True)[
+        :5
+    ]
 
     # ── Most active deals ──
     most_deals = sorted(businesses, key=lambda b: len(b.deals), reverse=True)[:5]
 
     # ── Review activity by rating bucket ──
-    five_star   = sum(1 for r in all_ratings if r == 5)
-    four_star   = sum(1 for r in all_ratings if r == 4)
-    three_star  = sum(1 for r in all_ratings if r == 3)
-    two_star    = sum(1 for r in all_ratings if r == 2)
-    one_star    = sum(1 for r in all_ratings if r == 1)
+    five_star = sum(1 for r in all_ratings if r == 5)
+    four_star = sum(1 for r in all_ratings if r == 4)
+    three_star = sum(1 for r in all_ratings if r == 3)
+    two_star = sum(1 for r in all_ratings if r == 2)
+    one_star = sum(1 for r in all_ratings if r == 1)
 
     # ── Category labels + counts for charts (sorted by count) ──
     cat_sorted = sorted(cat_counts.items(), key=lambda x: x[1], reverse=True)
@@ -998,8 +1125,12 @@ def report():
         "report.html",
         user=current_user,
         now=datetime.utcnow(),
-        q=q, category=category, sort=sort,
-        rating_min=rating_min, rating_max=rating_max,
+        q=q,
+        category=category,
+        sort=sort,
+        rating_min=rating_min,
+        rating_max=rating_max,
+        saved=saved,
         show_kpi=show_kpi,
         show_charts=show_charts,
         show_cat_table=show_cat_table,
@@ -1018,12 +1149,16 @@ def report():
         cat_values=cat_values,
         cat_avg_list=cat_avg_list,
         rating_dist_list=rating_dist_list,
-        five_star=five_star, four_star=four_star,
-        three_star=three_star, two_star=two_star, one_star=one_star,
+        five_star=five_star,
+        four_star=four_star,
+        three_star=three_star,
+        two_star=two_star,
+        one_star=one_star,
     )
 
 
 # ─── Bulk Business Import (Admin only) ───────────────────────────────────────
+
 
 @views.route("/admin/import_businesses", methods=["POST"])
 @login_required
@@ -1087,13 +1222,13 @@ def import_businesses():
     reviewer = User.query.filter_by(email=REVIEWER_EMAIL).first()
     if not reviewer:
         reviewer = User(
-            email        = REVIEWER_EMAIL,
-            first_name   = "BizBoost",
-            last_name    = "Reviewer",
-            password     = "!unusable",       # cannot be used to log in
-            account_type = "customer",
-            is_verified  = True,
-            is_active_acct = True,
+            email=REVIEWER_EMAIL,
+            first_name="BizBoost",
+            last_name="Reviewer",
+            password="!unusable",  # cannot be used to log in
+            account_type="customer",
+            is_verified=True,
+            is_active_acct=True,
         )
         db.session.add(reviewer)
         db.session.flush()
@@ -1104,9 +1239,9 @@ def import_businesses():
         for b in Business.query.with_entities(Business.name).all()
     }
 
-    imported      = 0
-    skipped       = 0
-    errors        = 0
+    imported = 0
+    skipped = 0
+    errors = 0
     skipped_names = []
     error_details = []
 
@@ -1139,31 +1274,31 @@ def import_businesses():
         owner = User.query.filter_by(email=owner_email).first()
         if not owner:
             owner = User(
-                email        = owner_email,
-                first_name   = name,
-                last_name    = "Business",
-                password     = "!unusable",
-                account_type = "business",
-                is_verified  = True,
-                is_active_acct = True,
+                email=owner_email,
+                first_name=name,
+                last_name="Business",
+                password="!unusable",
+                account_type="business",
+                is_verified=True,
+                is_active_acct=True,
             )
             db.session.add(owner)
             db.session.flush()
 
         # ── Create Business record ──
         biz = Business(
-            user_id     = owner.id,
-            name        = name,
-            category    = category,
-            description = (rec.get("description") or "").strip() or None,
-            address     = (rec.get("address") or "").strip() or None,
-            phone       = (rec.get("phone") or "").strip() or None,
-            website     = (rec.get("website") or "").strip() or None,
-            tags        = (rec.get("tags") or "").strip() or None,
-            status      = "approved",
+            user_id=owner.id,
+            name=name,
+            category=category,
+            description=(rec.get("description") or "").strip() or None,
+            address=(rec.get("address") or "").strip() or None,
+            phone=(rec.get("phone") or "").strip() or None,
+            website=(rec.get("website") or "").strip() or None,
+            tags=(rec.get("tags") or "").strip() or None,
+            status="approved",
         )
         db.session.add(biz)
-        db.session.flush()   # get biz.id before adding reviews
+        db.session.flush()  # get biz.id before adding reviews
 
         # ── Seed reviews if provided ──
         seed_reviews = rec.get("reviews") or []
@@ -1178,14 +1313,16 @@ def import_businesses():
                 if rating < 1 or rating > 5:
                     continue
                 body = (rv.get("body") or "").strip()[:1000]
-                db.session.add(Review(
-                    business_id = biz.id,
-                    user_id     = reviewer.id,
-                    rating      = rating,
-                    body        = body or None,
-                ))
+                db.session.add(
+                    Review(
+                        business_id=biz.id,
+                        user_id=reviewer.id,
+                        rating=rating,
+                        body=body or None,
+                    )
+                )
 
-        existing_names.add(name.lower())   # prevent intra-batch dupes
+        existing_names.add(name.lower())  # prevent intra-batch dupes
         imported += 1
 
     try:
@@ -1194,10 +1331,12 @@ def import_businesses():
         db.session.rollback()
         return jsonify({"error": f"Database error during commit: {exc}"}), 500
 
-    return jsonify({
-        "imported":      imported,
-        "skipped":       skipped,
-        "errors":        errors,
-        "skipped_names": skipped_names,
-        "error_details": error_details,
-    })
+    return jsonify(
+        {
+            "imported": imported,
+            "skipped": skipped,
+            "errors": errors,
+            "skipped_names": skipped_names,
+            "error_details": error_details,
+        }
+    )

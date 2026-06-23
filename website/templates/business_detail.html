@@ -81,28 +81,64 @@
       </section>
 
       <!-- Deals -->
-      {% if active_deals %}
-      <section class="card deals-card">
-        <h2>🏷️ Special Deals</h2>
-        {% for deal in active_deals %}
-        <div class="deal-item">
-          <div class="deal-title">{{ deal.title }}</div>
-          {% if deal.description %}
-          <p>{{ deal.description }}</p>
-          {% endif %} {% if deal.code %}
-          <div class="deal-code-wrap">
-            <span class="deal-label">Coupon Code:</span>
-            <code class="deal-code">{{ deal.code }}</code>
+      <section class="card deals-card" id="special-deals">
+        <div class="deals-card-header">
+          <h2>🏷️ Special Deals</h2>
+          <div class="deal-filter" data-deal-filter>
+            <button
+              type="button"
+              class="deal-filter-toggle"
+              aria-haspopup="true"
+              aria-expanded="false"
+            >
+              Filter ▾
+            </button>
+            <div class="deal-filter-menu" hidden>
+              <label
+                ><input type="checkbox" value="active" checked /> Active</label
+              >
+              <label
+                ><input type="checkbox" value="upcoming" /> Upcoming</label
+              >
+              <label
+                ><input type="checkbox" value="expired" /> Expired</label
+              >
+            </div>
           </div>
-          {% endif %} {% if deal.expires_at %}
-          <p class="deal-expires">
-            Expires: {{ deal.expires_at.strftime('%B %d, %Y') }}
-          </p>
-          {% endif %}
         </div>
-        {% endfor %}
+        <div class="deals-list" data-deals-list>
+          {% for deal in public_deals %}
+          <div
+            class="deal-item deal-status-{{ deal.status }}"
+            data-deal-status="{{ deal.status }}"
+          >
+            <div class="deal-item-head">
+              <div class="deal-title">{{ deal.title }}</div>
+              <span class="deal-status-badge">{{ deal.status }}</span>
+            </div>
+            {% if deal.description %}
+            <p>{{ deal.description }}</p>
+            {% endif %} {% if deal.code %}
+            <div class="deal-code-wrap">
+              <span class="deal-label">Coupon Code:</span>
+              <code class="deal-code">{{ deal.code }}</code>
+            </div>
+            {% endif %} {% if deal.starts_at %}
+            <p class="deal-expires">
+              Starts: {{ deal.starts_at.strftime('%B %d, %Y') }}
+            </p>
+            {% endif %} {% if deal.expires_at %}
+            <p class="deal-expires">
+              Expires: {{ deal.expires_at.strftime('%B %d, %Y') }}
+            </p>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        <p class="muted deals-empty" data-deals-empty hidden>
+          No deals match the selected filters.
+        </p>
       </section>
-      {% endif %}
 
       <!-- Reviews -->
       <section class="card reviews-section">
@@ -267,34 +303,11 @@
           >Edit Listing</a
         >
         <hr />
-        <h4>Add a Deal</h4>
-        <form action="{{ url_for('views.add_deal') }}" method="POST">
-          <input type="text" name="title" placeholder="Deal title" required />
-          <textarea
-            name="description"
-            placeholder="Description (optional)"
-            rows="2"
-          ></textarea>
-          <input type="text" name="code" placeholder="Coupon code (optional)" />
-          <label>Expires on (optional)</label>
-          <input type="date" name="expires_at" />
-          <button type="submit" class="btn-primary">Add Deal</button>
-        </form>
-        {% if biz.deals %}
-        <hr />
-        <h4>Your Deals</h4>
-        {% for deal in biz.deals %}
-        <div class="deal-manage-row">
-          <span>{{ deal.title }}</span>
-          <form
-            action="{{ url_for('views.delete_deal', deal_id=deal.id) }}"
-            method="POST"
-            style="display: inline"
-          >
-            <button class="btn-ghost-danger small">✕</button>
-          </form>
-        </div>
-        {% endfor %} {% endif %}
+        <a
+          href="{{ url_for('views.profile') }}#manage-deals"
+          class="btn-secondary full-width"
+          >Manage Deals</a
+        >
       </div>
     </aside>
     {% endif %}
@@ -342,6 +355,57 @@
         closeEditor();
       }
     });
+  });
+
+  // ── Special Deals status filter ──────────────────────────────────
+  document.addEventListener("DOMContentLoaded", () => {
+    const filter = document.querySelector("[data-deal-filter]");
+    if (!filter) return;
+
+    const toggle = filter.querySelector(".deal-filter-toggle");
+    const menu = filter.querySelector(".deal-filter-menu");
+    const checks = Array.from(filter.querySelectorAll('input[type="checkbox"]'));
+    const list = document.querySelector("[data-deals-list]");
+    const empty = document.querySelector("[data-deals-empty]");
+    const items = list
+      ? Array.from(list.querySelectorAll("[data-deal-status]"))
+      : [];
+
+    const applyFilter = () => {
+      const selected = new Set(
+        checks.filter((c) => c.checked).map((c) => c.value)
+      );
+      let shown = 0;
+      items.forEach((item) => {
+        const visible = selected.has(item.dataset.dealStatus);
+        item.hidden = !visible;
+        if (visible) shown += 1;
+      });
+      if (empty) empty.hidden = shown !== 0;
+    };
+
+    const closeMenu = () => {
+      menu.hidden = true;
+      toggle.setAttribute("aria-expanded", "false");
+    };
+
+    toggle.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = menu.hidden;
+      menu.hidden = !willOpen;
+      toggle.setAttribute("aria-expanded", String(willOpen));
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!filter.contains(e.target)) closeMenu();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeMenu();
+    });
+
+    checks.forEach((c) => c.addEventListener("change", applyFilter));
+    applyFilter();
   });
 </script>
 {% endblock %}

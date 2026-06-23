@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -c \"import json,sys,os; d=json.load(sys.stdin); f=d.get('tool_input',{}).get('file_path',''); r=os.path.realpath; i=r(os.path.join(os.getcwd(),'instance')); block=bool(f) and (r(os.path.abspath(f))==i or r(os.path.abspath(f)).startswith(i+os.sep)); print(json.dumps({'continue':False,'stopReason':'Blocked: modifications to ./instance are not allowed (contains the live database and uploads).'})) if block else None\" 2>/dev/null || true",
+            "statusMessage": "Checking file is not in ./instance…"
+          }
+        ]
+      }
+    ]
+  }
+}

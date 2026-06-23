@@ -85,35 +85,63 @@
           </section>
         </div>
 
-        <!-- Add Deal -->
-        <section class="card">
+        <!-- Manage Deals -->
+        <section class="card" id="manage-deals">
           <h2>🏷️ Manage Deals</h2>
-          <form action="{{ url_for('views.add_deal') }}" method="POST" class="deal-form-inline">
-            <input type="text" name="title" placeholder="Deal title *" required>
-            <input type="text" name="description" placeholder="Short description">
-            <input type="text" name="code" placeholder="Coupon code">
-            <input type="date" name="expires_at">
+          <form action="{{ url_for('views.add_deal') }}" method="POST" class="deal-form">
+            <div class="deal-form-grid">
+              <div class="form-group">
+                <label for="deal-title">Deal Title *</label>
+                <input type="text" id="deal-title" name="title" placeholder="e.g. 20% Off Lunch Combos" required>
+              </div>
+              <div class="form-group">
+                <label for="deal-code">Coupon Code</label>
+                <input type="text" id="deal-code" name="code" placeholder="e.g. LUNCH20">
+              </div>
+              <div class="form-group">
+                <label for="deal-starts">Start Date</label>
+                <input type="date" id="deal-starts" name="starts_at" placeholder="e.g. 2026-07-01">
+              </div>
+              <div class="form-group">
+                <label for="deal-expires">Expiry Date</label>
+                <input type="date" id="deal-expires" name="expires_at" placeholder="e.g. 2026-07-31">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="deal-description">Short Description *</label>
+              <textarea id="deal-description" name="description" rows="2" maxlength="500" required
+                placeholder="e.g. Enjoy 20% off any lunch combo, every weekday from 11am to 2pm."
+                data-autogrow data-char-count></textarea>
+              <div class="char-counter"><span data-char-current>0</span> / 500</div>
+            </div>
             <button type="submit" class="btn-primary">+ Add Deal</button>
           </form>
           {% if biz.deals %}
-            <div class="deals-table-wrap">
-              <table class="deals-table">
-                <thead><tr><th>Title</th><th>Code</th><th>Expires</th><th></th></tr></thead>
-                <tbody>
-                  {% for deal in biz.deals %}
-                    <tr>
-                      <td>{{ deal.title }}</td>
-                      <td>{% if deal.code %}<code>{{ deal.code }}</code>{% else %}—{% endif %}</td>
-                      <td>{{ deal.expires_at.strftime('%b %d, %Y') if deal.expires_at else 'No expiry' }}</td>
-                      <td>
-                        <form action="{{ url_for('views.delete_deal', deal_id=deal.id) }}" method="POST">
-                          <button class="btn-ghost-danger small">Remove</button>
-                        </form>
-                      </td>
-                    </tr>
-                  {% endfor %}
-                </tbody>
-              </table>
+            <div class="deal-tiles">
+              {% for deal in biz.deals %}
+                <div class="deal-tile deal-status-{{ deal.status }}">
+                  <div class="deal-tile-head">
+                    <span class="deal-tile-title">{{ deal.title }}</span>
+                    <span class="deal-status-badge">{{ deal.status }}</span>
+                  </div>
+                  {% if deal.description %}
+                    <p class="deal-tile-desc">{{ deal.description }}</p>
+                  {% endif %}
+                  <div class="deal-tile-meta">
+                    <span>🟢 Starts: {{ deal.starts_at.strftime('%b %d, %Y') if deal.starts_at else '—' }}</span>
+                    <span>🔴 Expires: {{ deal.expires_at.strftime('%b %d, %Y') if deal.expires_at else 'No expiry' }}</span>
+                    {% if deal.code %}<span>🏷️ Code: <code>{{ deal.code }}</code></span>{% endif %}
+                  </div>
+                  <form action="{{ url_for('views.delete_deal', deal_id=deal.id) }}" method="POST"
+                    class="deal-tile-actions"
+                    data-confirm
+                    data-confirm-title="Delete deal?"
+                    data-confirm-message="This will permanently remove this deal."
+                    data-confirm-ok-text="Delete">
+                    <button class="btn-ghost-danger small">Remove</button>
+                  </form>
+                </div>
+              {% endfor %}
             </div>
           {% else %}
             <p class="muted">No deals yet.</p>
