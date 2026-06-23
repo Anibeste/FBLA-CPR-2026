@@ -201,20 +201,25 @@
                 Cancel
               </button>
               {% if user_review %}
-              <form
-                action="{{ url_for('views.delete_review', review_id=user_review.id) }}"
-                method="POST"
-                class="inline-form"
-                data-confirm
-                data-confirm-title="Delete your review?"
-                data-confirm-message="This will permanently remove your review from this business."
-                data-confirm-ok-text="Delete"
-              >
-                <button type="submit" class="btn-ghost-danger review-delete-btn">✕ Delete</button>
-              </form>
+              <button
+                type="submit"
+                form="review-delete-form"
+                class="btn-ghost-danger review-delete-btn"
+              >✕ Delete</button>
               {% endif %}
             </div>
           </form>
+          {% if user_review %}
+          <form
+            id="review-delete-form"
+            action="{{ url_for('views.delete_review', review_id=user_review.id) }}"
+            method="POST"
+            data-confirm
+            data-confirm-title="Delete review?"
+            data-confirm-message="This will permanently remove the review."
+            data-confirm-ok-text="Delete"
+          ></form>
+          {% endif %}
         </div>
         {% elif not user.is_authenticated %}
         <p class="review-cta">
