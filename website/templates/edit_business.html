@@ -25,7 +25,8 @@
 
       <div class="form-group">
         <label for="description">Description</label>
-        <textarea id="description" name="description" rows="4" placeholder="Tell customers what makes your business special…">{{ biz.description or '' }}</textarea>
+        <textarea id="description" name="description" rows="4" maxlength="1000" placeholder="Tell customers what makes your business special…">{{ biz.description or '' }}</textarea>
+        <div class="char-counter" id="description-count" aria-live="polite"></div>
       </div>
 
       <div class="form-row">
@@ -35,7 +36,9 @@
         </div>
         <div class="form-group">
           <label for="phone">Phone</label>
-          <input type="tel" id="phone" name="phone" value="{{ biz.phone or '' }}" placeholder="(555) 123-4567">
+          <input type="tel" id="phone" autocomplete="tel" placeholder="(555) 123-4567"
+                 value="{{ biz.phone or '' }}" maxlength="14">
+          <input type="hidden" name="phone" id="phone-raw" value="{{ biz.phone or '' }}">
         </div>
       </div>
 
@@ -67,4 +70,44 @@
     </form>
   </div>
 </div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const ta = document.getElementById("description");
+  const counter = document.getElementById("description-count");
+  const MAX = 1000;
+  const update = () => {
+    counter.textContent = `${ta.value.length} / ${MAX}`;
+    counter.classList.toggle("char-counter-warn", MAX - ta.value.length <= 100);
+  };
+  ta.addEventListener("input", update);
+  update();
+
+  // Phone formatter
+  const phoneDisplay = document.getElementById("phone");
+  const phoneRaw = document.getElementById("phone-raw");
+
+  const digitsOnly = (s) => s.replace(/\D/g, "").slice(0, 10);
+
+  const formatPhone = (digits) => {
+    if (digits.length === 0) return "";
+    if (digits.length <= 3) return `(${digits}`;
+    if (digits.length <= 6) return `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
+    return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+  };
+
+  phoneDisplay.addEventListener("input", () => {
+    const digits = digitsOnly(phoneDisplay.value);
+    const formatted = formatPhone(digits);
+    phoneDisplay.value = formatted;
+    phoneRaw.value = digits;
+  });
+
+  // Format the pre-filled value on load
+  (() => {
+    const digits = digitsOnly(phoneDisplay.value);
+    phoneDisplay.value = formatPhone(digits);
+    phoneRaw.value = digits;
+  })();
+</script>
 {% endblock %}

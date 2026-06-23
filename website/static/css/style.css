@@ -1628,6 +1628,9 @@ main {
   color: var(--gray-400);
   text-align: right;
 }
+.char-counter-warn {
+  color: #dc2626;
+}
 
 .deal-tiles {
   display: grid;
