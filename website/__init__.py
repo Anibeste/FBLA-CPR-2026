@@ -78,7 +78,7 @@ def create_app():
 
     # === Route Registration ===
     # Import and register blueprints for modular route organization
-    from .views import views
+    from .routes import views
     from .auth  import auth
 
     app.register_blueprint(views, url_prefix="/")  # Public views (home, business listings)
