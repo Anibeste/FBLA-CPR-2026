@@ -136,9 +136,9 @@ def paginate_items(items, page, per_page):
 
 
 def parse_rating(v):
-    """Parse a rating filter value into a float, or None if invalid/blank."""
+    """Parse a rating filter value into a float rounded to tenths, or None if invalid/blank."""
     try:
-        return float(v)
+        return round(float(v), 1)
     except (TypeError, ValueError):
         return None
 
@@ -177,12 +177,14 @@ def filter_businesses(q, category, min_rating, max_rating, sort):
 
     businesses = query.all()
 
-    # Apply rating filters in Python (avg_rating is a property, not a column)
+    # Apply rating filters in Python (avg_rating is a property, not a column).
+    # Skip filtering at the slider extremes (1.0 min / 5.0 max) so the default
+    # position doesn't exclude unreviewed businesses.
     rmin = parse_rating(min_rating)
     rmax = parse_rating(max_rating)
-    if rmin is not None:
+    if rmin is not None and rmin > 1.0:
         businesses = [b for b in businesses if b.avg_rating >= rmin]
-    if rmax is not None:
+    if rmax is not None and rmax < 5.0:
         businesses = [b for b in businesses if b.avg_rating <= rmax]
 
     # Python-side sorting (avg_rating is a property)

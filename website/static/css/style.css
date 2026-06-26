@@ -945,11 +945,11 @@ main {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
-  min-width: 200px;
+  min-width: 210px;
   background: var(--navy);
   border: 1.5px solid rgba(255, 255, 255, 0.2);
   border-radius: 10px;
-  padding: 18px 20px 14px;
+  padding: 14px 16px 16px;
   z-index: var(--z-header);
   backdrop-filter: blur(8px);
   box-shadow: var(--shadow-lg);
@@ -957,56 +957,24 @@ main {
 .rating-slider-wrap.open .rating-slider-panel {
   display: block;
 }
-.rating-range {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 4px;
-  border-radius: 2px;
-  outline: none;
-  cursor: pointer;
-  border: none;
-  padding: 0;
-  margin-bottom: 10px;
-}
-.rating-range::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--navy);
-  border: 3px solid var(--amber);
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
-  cursor: pointer;
-  transition: box-shadow 0.15s ease;
-}
-.rating-range::-webkit-slider-thumb:hover,
-.rating-range:focus::-webkit-slider-thumb {
-  box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.35);
-}
-.rating-range::-moz-range-thumb {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--navy);
-  border: 3px solid var(--amber);
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
-  cursor: pointer;
-  transition: box-shadow 0.15s ease;
-}
-.rating-range::-moz-range-thumb:hover {
-  box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.35);
-}
-.rating-range:focus {
-  outline: none;
-}
-.rating-slider-ticks {
+.rating-slider-readout {
   display: flex;
   justify-content: space-between;
-  font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.45);
-  padding: 0 2px;
-  user-select: none;
+  align-items: baseline;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.5);
+  margin-bottom: 10px;
+}
+.rating-slider-val {
+  color: var(--amber);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.rating-slider-panel input[type="range"] {
+  width: 100%;
+  cursor: pointer;
+  accent-color: var(--amber);
+  display: block;
 }
 
 /* Hero guide */
@@ -1320,10 +1288,17 @@ main {
 .count-badge {
   background: var(--amber);
   color: var(--navy);
-  font-size: 0.8rem;
+  font-family: "DM Sans", sans-serif;
+  font-size: 1.2rem;
   font-weight: 800;
   padding: 3px 10px;
   border-radius: 99px;
+}
+.header-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 /* Business grid */

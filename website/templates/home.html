@@ -31,35 +31,35 @@ Businesses{% endblock %} {% block content %}
           </ul>
         </div>
         <div class="rating-slider-wrap" aria-label="Minimum rating filter">
-          <input type="hidden" name="rating_min" value="{{ rating_min }}">
           <button type="button" class="filter-select-trigger" aria-haspopup="true" aria-expanded="false">
             <i data-lucide="star" class="icon" aria-hidden="true"></i>
-            <span class="filter-select-label">{% if rating_min %}≥ {{ rating_min }}{% else %}Min rating{% endif %}</span>
+            <span class="filter-select-label">{% if rating_min and rating_min|float > 1.0 %}≥ {{ "%.1f"|format(rating_min|float) }}{% else %}Min rating{% endif %}</span>
             <i data-lucide="chevron-down" class="icon filter-select-chevron" aria-hidden="true"></i>
           </button>
           <div class="rating-slider-panel">
-            <input type="range" class="rating-range" min="1" max="5" step="0.5"
-                   value="{{ rating_min or '1' }}"
-                   data-no-filter-value="1" data-format="min">
-            <div class="rating-slider-ticks">
-              <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+            <div class="rating-slider-readout">
+              <span>Min rating</span>
+              <span class="rating-slider-val">{{ "%.1f"|format((rating_min|float) if rating_min else 1.0) }}</span>
             </div>
+            <input type="range" name="rating_min" min="1" max="5" step="0.1"
+                   value="{{ rating_min or '1' }}"
+                   aria-label="Minimum rating">
           </div>
         </div>
         <div class="rating-slider-wrap" aria-label="Maximum rating filter">
-          <input type="hidden" name="rating_max" value="{{ rating_max }}">
           <button type="button" class="filter-select-trigger" aria-haspopup="true" aria-expanded="false">
             <i data-lucide="star" class="icon" aria-hidden="true"></i>
-            <span class="filter-select-label">{% if rating_max %}≤ {{ rating_max }}{% else %}Max rating{% endif %}</span>
+            <span class="filter-select-label">{% if rating_max and rating_max|float < 5.0 %}≤ {{ "%.1f"|format(rating_max|float) }}{% else %}Max rating{% endif %}</span>
             <i data-lucide="chevron-down" class="icon filter-select-chevron" aria-hidden="true"></i>
           </button>
           <div class="rating-slider-panel">
-            <input type="range" class="rating-range" min="1" max="5" step="0.5"
-                   value="{{ rating_max or '5' }}"
-                   data-no-filter-value="5" data-format="max">
-            <div class="rating-slider-ticks">
-              <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+            <div class="rating-slider-readout">
+              <span>Max rating</span>
+              <span class="rating-slider-val">{{ "%.1f"|format((rating_max|float) if rating_max else 5.0) }}</span>
             </div>
+            <input type="range" name="rating_max" min="1" max="5" step="0.1"
+                   value="{{ rating_max or '5' }}"
+                   aria-label="Maximum rating">
           </div>
         </div>
         <div class="filter-select" aria-label="Sort order">
@@ -404,37 +404,24 @@ Businesses{% endblock %} {% block content %}
     });
   });
 
-  // Rating sliders
+  // Rating slider dropdowns
   document.querySelectorAll('.rating-slider-wrap').forEach(function (wrap) {
     var trigger = wrap.querySelector('.filter-select-trigger');
     var label = wrap.querySelector('.filter-select-label');
-    var hidden = wrap.querySelector('input[type="hidden"]');
-    var range = wrap.querySelector('.rating-range');
-    var fmt = range.dataset.format;
-    var noVal = parseFloat(range.dataset.noFilterValue);
+    var range = wrap.querySelector('input[type="range"]');
+    var valEl = wrap.querySelector('.rating-slider-val');
+    var isMin = range.name === 'rating_min';
+    var noVal = isMin ? 1.0 : 5.0;
 
-    function updateTrack() {
-      var pct = (parseFloat(range.value) - parseFloat(range.min)) / (parseFloat(range.max) - parseFloat(range.min)) * 100;
-      range.style.background = 'linear-gradient(to right, #f59e0b ' + pct + '%, rgba(255,255,255,0.15) ' + pct + '%)';
-    }
-
-    function syncLabel() {
+    function sync() {
       var val = parseFloat(range.value);
-      if (val === noVal) {
-        label.textContent = fmt === 'min' ? 'Min rating' : 'Max rating';
-        hidden.value = '';
-      } else {
-        label.textContent = (fmt === 'min' ? '≥ ' : '≤ ') + val;
-        hidden.value = String(val);
-      }
+      valEl.textContent = val.toFixed(1);
+      label.textContent = (val === noVal)
+        ? (isMin ? 'Min rating' : 'Max rating')
+        : (isMin ? '≥ ' : '≤ ') + val.toFixed(1);
     }
 
-    updateTrack();
-
-    range.addEventListener('input', function () {
-      updateTrack();
-      syncLabel();
-    });
+    range.addEventListener('input', sync);
 
     trigger.addEventListener('click', function (e) {
       e.stopPropagation();
