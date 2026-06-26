@@ -16,90 +16,87 @@ Businesses{% endblock %} {% block content %}
           aria-label="Search businesses"
           autocomplete="off"
         />
-        <select name="category" aria-label="Category filter">
-          <option value="">All Categories</option>
-          {% for cat in categories %}
-          <option value="{{ cat }}" {% if category == cat %}selected{% endif %}>
-            {{ cat }}
-          </option>
-          {% endfor %}
-        </select>
-        <select name="rating_min" aria-label="Minimum rating filter">
-          <option value="">Min rating</option>
-          <option value="1" {% if rating_min == "1" %}selected{% endif %}>≥ 1</option>
-          <option value="1.5" {% if rating_min == "1.5" %}selected{% endif %}>≥ 1.5</option>
-          <option value="2" {% if rating_min == "2" %}selected{% endif %}>≥ 2</option>
-          <option value="2.5" {% if rating_min == "2.5" %}selected{% endif %}>≥ 2.5</option>
-          <option value="3" {% if rating_min == "3" %}selected{% endif %}>≥ 3</option>
-          <option value="3.5" {% if rating_min == "3.5" %}selected{% endif %}>≥ 3.5</option>
-          <option value="4" {% if rating_min == "4" %}selected{% endif %}>≥ 4</option>
-          <option value="4.5" {% if rating_min == "4.5" %}selected{% endif %}>≥ 4.5</option>
-        </select>
-        <select name="rating_max" aria-label="Maximum rating filter">
-          <option value="">Max rating</option>
-          <option value="5" {% if rating_max == "5" %}selected{% endif %}>≤ 5</option>
-          <option value="4.5" {% if rating_max == "4.5" %}selected{% endif %}>≤ 4.5</option>
-          <option value="4" {% if rating_max == "4" %}selected{% endif %}>≤ 4</option>
-          <option value="3.5" {% if rating_max == "3.5" %}selected{% endif %}>≤ 3.5</option>
-          <option value="3" {% if rating_max == "3" %}selected{% endif %}>≤ 3</option>
-          <option value="2.5" {% if rating_max == "2.5" %}selected{% endif %}>≤ 2.5</option>
-          <option value="2" {% if rating_max == "2" %}selected{% endif %}>≤ 2</option>
-          <option value="1.5" {% if rating_max == "1.5" %}selected{% endif %}>≤ 1.5</option>
-        </select>
-        <select name="sort" aria-label="Sort order">
-          <option value="newest" {% if sort=="newest" %}selected{% endif %}>
-            Recently Added
-          </option>
-          <option
-            value="rating_high"
-            {%
-            if
-            sort=="rating_high"
-            %}selected{%
-            endif
-            %}
-          >
-            Highest Rated
-          </option>
-          <option
-            value="rating_low"
-            {%
-            if
-            sort=="rating_low"
-            %}selected{%
-            endif
-            %}
-          >
-            Lowest Rated
-          </option>
-          <option
-            value="name_az"
-            {%
-            if
-            sort=="name_az"
-            %}selected{%
-            endif
-            %}
-          >
-            Name (A to Z)
-          </option>
-          <option
-            value="name_za"
-            {%
-            if
-            sort=="name_za"
-            %}selected{%
-            endif
-            %}
-          >
-            Name (Z to A)
-          </option>
-        </select>
+        <div class="filter-select" aria-label="Category filter">
+          <input type="hidden" name="category" value="{{ category }}">
+          <button type="button" class="filter-select-trigger" aria-haspopup="listbox" aria-expanded="false">
+            <i data-lucide="tag" class="icon" aria-hidden="true"></i>
+            <span class="filter-select-label">{% if category %}{{ category }}{% else %}All Categories{% endif %}</span>
+            <i data-lucide="chevron-down" class="icon filter-select-chevron" aria-hidden="true"></i>
+          </button>
+          <ul class="filter-select-menu" role="listbox">
+            <li role="option" data-value="" class="filter-select-option {% if not category %}selected{% endif %}">All Categories</li>
+            {% for cat in categories %}
+            <li role="option" data-value="{{ cat }}" class="filter-select-option {% if category == cat %}selected{% endif %}">{{ cat }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        <div class="rating-slider-wrap" aria-label="Minimum rating filter">
+          <input type="hidden" name="rating_min" value="{{ rating_min }}">
+          <button type="button" class="filter-select-trigger" aria-haspopup="true" aria-expanded="false">
+            <i data-lucide="star" class="icon" aria-hidden="true"></i>
+            <span class="filter-select-label">{% if rating_min %}≥ {{ rating_min }}{% else %}Min rating{% endif %}</span>
+            <i data-lucide="chevron-down" class="icon filter-select-chevron" aria-hidden="true"></i>
+          </button>
+          <div class="rating-slider-panel">
+            <input type="range" class="rating-range" min="1" max="5" step="0.5"
+                   value="{{ rating_min or '1' }}"
+                   data-no-filter-value="1" data-format="min">
+            <div class="rating-slider-ticks">
+              <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+            </div>
+          </div>
+        </div>
+        <div class="rating-slider-wrap" aria-label="Maximum rating filter">
+          <input type="hidden" name="rating_max" value="{{ rating_max }}">
+          <button type="button" class="filter-select-trigger" aria-haspopup="true" aria-expanded="false">
+            <i data-lucide="star" class="icon" aria-hidden="true"></i>
+            <span class="filter-select-label">{% if rating_max %}≤ {{ rating_max }}{% else %}Max rating{% endif %}</span>
+            <i data-lucide="chevron-down" class="icon filter-select-chevron" aria-hidden="true"></i>
+          </button>
+          <div class="rating-slider-panel">
+            <input type="range" class="rating-range" min="1" max="5" step="0.5"
+                   value="{{ rating_max or '5' }}"
+                   data-no-filter-value="5" data-format="max">
+            <div class="rating-slider-ticks">
+              <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+            </div>
+          </div>
+        </div>
+        <div class="filter-select" aria-label="Sort order">
+          <input type="hidden" name="sort" value="{{ sort }}">
+          <button type="button" class="filter-select-trigger" aria-haspopup="listbox" aria-expanded="false">
+            <i data-lucide="arrow-up-down" class="icon" aria-hidden="true"></i>
+            <span class="filter-select-label">
+              {%- if sort == 'rating_high' %}Highest Rated
+              {%- elif sort == 'rating_low' %}Lowest Rated
+              {%- elif sort == 'name_az' %}Name (A to Z)
+              {%- elif sort == 'name_za' %}Name (Z to A)
+              {%- else %}Recently Added{%- endif %}
+            </span>
+            <i data-lucide="chevron-down" class="icon filter-select-chevron" aria-hidden="true"></i>
+          </button>
+          <ul class="filter-select-menu" role="listbox">
+            <li role="option" data-value="newest" class="filter-select-option {% if not sort or sort == 'newest' %}selected{% endif %}">Recently Added</li>
+            <li role="option" data-value="rating_high" class="filter-select-option {% if sort == 'rating_high' %}selected{% endif %}">Highest Rated</li>
+            <li role="option" data-value="rating_low" class="filter-select-option {% if sort == 'rating_low' %}selected{% endif %}">Lowest Rated</li>
+            <li role="option" data-value="name_az" class="filter-select-option {% if sort == 'name_az' %}selected{% endif %}">Name (A to Z)</li>
+            <li role="option" data-value="name_za" class="filter-select-option {% if sort == 'name_za' %}selected{% endif %}">Name (Z to A)</li>
+          </ul>
+        </div>
         {% if user.is_authenticated %}
-        <select name="saved" aria-label="Saved businesses filter">
-          <option value="">All businesses</option>
-          <option value="true" {% if saved == "true" %}selected{% endif %}>Saved only</option>
-        </select>
+        <div class="filter-select" aria-label="Saved businesses filter">
+          <input type="hidden" name="saved" value="{{ saved }}">
+          <button type="button" class="filter-select-trigger" aria-haspopup="listbox" aria-expanded="false">
+            <i data-lucide="heart" class="icon {% if saved == 'true' %}icon-heart-filled{% endif %}" data-icon-slot aria-hidden="true"></i>
+            <span class="filter-select-label">{% if saved == 'true' %}Saved only{% elif saved == 'false' %}Unsaved only{% else %}All businesses{% endif %}</span>
+            <i data-lucide="chevron-down" class="icon filter-select-chevron" aria-hidden="true"></i>
+          </button>
+          <ul class="filter-select-menu" role="listbox">
+            <li role="option" data-value="" data-icon-class="" class="filter-select-option {% if not saved %}selected{% endif %}">All businesses</li>
+            <li role="option" data-value="true" data-icon-class="icon-heart-filled" class="filter-select-option {% if saved == 'true' %}selected{% endif %}">Saved only</li>
+            <li role="option" data-value="false" data-icon-class="" class="filter-select-option {% if saved == 'false' %}selected{% endif %}">Unsaved only</li>
+          </ul>
+        </div>
         {% endif %}
         <button type="submit" class="btn-primary">Search</button>
       </div>
@@ -230,10 +227,10 @@ Businesses{% endblock %} {% block content %}
       {% endif %}
     </div>
     <div class="export-controls">
-      <a href="{{ url_for('views.report', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost"><i data-lucide="bar-chart-2" class="icon" aria-hidden="true"></i> View Report</a>
-      <a href="{{ url_for('views.export', format='json', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost"><i data-lucide="download" class="icon" aria-hidden="true"></i> Export JSON</a>
-      <a href="{{ url_for('views.export', format='csv', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost"><i data-lucide="download" class="icon" aria-hidden="true"></i> Export CSV</a>
-      <a href="{{ url_for('views.export', format='xlsx', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost"><i data-lucide="download" class="icon" aria-hidden="true"></i> Export Excel</a>
+      <a href="{{ url_for('views.report', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost btn-ghost-amber"><i data-lucide="bar-chart-2" class="icon" aria-hidden="true"></i> View Report</a>
+      <a href="{{ url_for('views.export', format='json', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost btn-ghost-amber"><i data-lucide="download" class="icon" aria-hidden="true"></i> Export JSON</a>
+      <a href="{{ url_for('views.export', format='csv', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost btn-ghost-amber"><i data-lucide="download" class="icon" aria-hidden="true"></i> Export CSV</a>
+      <a href="{{ url_for('views.export', format='xlsx', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost btn-ghost-amber"><i data-lucide="download" class="icon" aria-hidden="true"></i> Export Excel</a>
     </div>
   </div>
 
@@ -364,4 +361,95 @@ Businesses{% endblock %} {% block content %}
 <div id="ai-widget-root"></div>
 <script src="{{ url_for('static', filename='js/home.js') }}"></script>
 <script src="{{ url_for('static', filename='js/widget.js') }}"></script>
+<script>
+(function () {
+  function closeAll(except) {
+    document.querySelectorAll('.filter-select.open, .rating-slider-wrap.open').forEach(function (d) {
+      if (d !== except) {
+        d.classList.remove('open');
+        var t = d.querySelector('.filter-select-trigger');
+        if (t) t.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  // Custom select dropdowns
+  document.querySelectorAll('.filter-select').forEach(function (dropdown) {
+    var trigger = dropdown.querySelector('.filter-select-trigger');
+    var label = dropdown.querySelector('.filter-select-label');
+    var hidden = dropdown.querySelector('input[type="hidden"]');
+    var iconSlot = dropdown.querySelector('[data-icon-slot]');
+
+    trigger.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var opening = !dropdown.classList.contains('open');
+      closeAll(dropdown);
+      dropdown.classList.toggle('open', opening);
+      trigger.setAttribute('aria-expanded', opening);
+    });
+
+    dropdown.querySelectorAll('.filter-select-option').forEach(function (opt) {
+      opt.addEventListener('click', function () {
+        hidden.value = opt.dataset.value;
+        label.textContent = opt.textContent.trim();
+        if (iconSlot && opt.dataset.iconClass !== undefined) {
+          iconSlot.className = 'icon ' + opt.dataset.iconClass;
+          lucide.createIcons({ nodes: [trigger] });
+        }
+        dropdown.querySelectorAll('.filter-select-option').forEach(function (o) { o.classList.remove('selected'); });
+        opt.classList.add('selected');
+        dropdown.classList.remove('open');
+        trigger.setAttribute('aria-expanded', 'false');
+      });
+    });
+  });
+
+  // Rating sliders
+  document.querySelectorAll('.rating-slider-wrap').forEach(function (wrap) {
+    var trigger = wrap.querySelector('.filter-select-trigger');
+    var label = wrap.querySelector('.filter-select-label');
+    var hidden = wrap.querySelector('input[type="hidden"]');
+    var range = wrap.querySelector('.rating-range');
+    var fmt = range.dataset.format;
+    var noVal = parseFloat(range.dataset.noFilterValue);
+
+    function updateTrack() {
+      var pct = (parseFloat(range.value) - parseFloat(range.min)) / (parseFloat(range.max) - parseFloat(range.min)) * 100;
+      range.style.background = 'linear-gradient(to right, #f59e0b ' + pct + '%, rgba(255,255,255,0.15) ' + pct + '%)';
+    }
+
+    function syncLabel() {
+      var val = parseFloat(range.value);
+      if (val === noVal) {
+        label.textContent = fmt === 'min' ? 'Min rating' : 'Max rating';
+        hidden.value = '';
+      } else {
+        label.textContent = (fmt === 'min' ? '≥ ' : '≤ ') + val;
+        hidden.value = String(val);
+      }
+    }
+
+    updateTrack();
+
+    range.addEventListener('input', function () {
+      updateTrack();
+      syncLabel();
+    });
+
+    trigger.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var opening = !wrap.classList.contains('open');
+      closeAll(wrap);
+      wrap.classList.toggle('open', opening);
+      trigger.setAttribute('aria-expanded', opening);
+    });
+
+    wrap.querySelector('.rating-slider-panel').addEventListener('click', function (e) {
+      e.stopPropagation();
+    });
+  });
+
+  document.addEventListener('click', function () { closeAll(); });
+})();
+</script>
 {% endblock %}

@@ -56,8 +56,10 @@ def home():
         fav_ids = {f.business_id for f in current_user.favorites}
 
     # "Saved only" view: limit to the current user's favorites
-    if saved and current_user.is_authenticated:
+    if saved == "true" and current_user.is_authenticated:
         businesses = [b for b in businesses if b.id in fav_ids]
+    elif saved == "false" and current_user.is_authenticated:
+        businesses = [b for b in businesses if b.id not in fav_ids]
 
     pagination = paginate_items(businesses, page, per_page=9)
     businesses = pagination["items"]

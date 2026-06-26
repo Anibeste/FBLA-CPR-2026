@@ -15,7 +15,10 @@
       </div>
       <div class="form-group">
         <label for="password">Password</label>
-        <input type="password" id="password" name="password" required>
+        <input type="password" id="password" name="password" required {% if login_error %}class="input-error"{% endif %}>
+        {% if login_error %}
+        <p class="field-error">{{ login_error }}</p>
+        {% endif %}
       </div>
       <button type="submit" class="btn-primary full-width btn-large">Log In</button>
     </form>

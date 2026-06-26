@@ -81,8 +81,8 @@ def login():
 
             # Check if account has been suspended by admin
             if user and not user.is_active_acct:
-                flash("This account is suspended. Please contact support.", category="error")
-                return redirect(url_for("auth.login"))
+                return render_template("login.html", user=current_user, email=email,
+                                       login_error="This account is suspended. Please contact support.")
 
             # Verify user exists and password is correct
             if user and check_password_hash(user.password, pw):
@@ -92,13 +92,13 @@ def login():
                 return redirect(url_for("views.home"))
 
             # Generic error to prevent email enumeration attacks
-            flash("Invalid email or password.", category="error")
-            return redirect(url_for("auth.login"))
+            return render_template("login.html", user=current_user, email=email,
+                                   login_error="Invalid email or password.")
         except Exception as e:
             # Unexpected database/system error: log details, show generic message
             print(f"Login error for {request.form.get('email', 'unknown')}: {str(e)}")
-            flash("An error occurred during login. Please try again.", category="error")
-            return redirect(url_for("auth.login"))
+            return render_template("login.html", user=current_user,
+                                   login_error="An error occurred during login. Please try again.")
 
     # GET request: display blank login form
     return render_template("login.html", user=current_user)
