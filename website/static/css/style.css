@@ -1017,7 +1017,6 @@ main {
   align-items: center;
   justify-content: center;
   padding: 8px 0;
-  overflow: hidden;
 }
 .blob {
   position: absolute;
@@ -1618,10 +1617,26 @@ main {
   flex-direction: column;
   gap: 16px;
 }
+.review-rating-error {
+  color: var(--red, #dc2626);
+  font-size: 0.85rem;
+  margin: -8px 0 0;
+}
+.review-body-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
 .review-editor-form textarea {
   width: 100%;
   min-height: 140px;
   resize: vertical;
+}
+.review-char-count {
+  font-size: 0.78rem;
+  color: var(--gray-400);
+  text-align: right;
+  user-select: none;
 }
 .star-picker {
   display: flex;

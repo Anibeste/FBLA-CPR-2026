@@ -179,7 +179,6 @@
                 id="star{{ i }}"
                 value="{{ i }}"
                 {% if user_review and user_review.rating == i %}checked{% endif %}
-                required
               />
               <label
                 for="star{{ i }}"
@@ -188,11 +187,22 @@
               >
               {% endfor %}
             </div>
-            <textarea
-              name="body"
-              placeholder="Share your experience…"
-              rows="5"
-            >{{ user_review.body if user_review else '' }}</textarea>
+            <p class="review-rating-error" id="review-rating-error" role="alert" hidden>
+              Please select a star rating before submitting.
+            </p>
+            <div class="review-body-wrap">
+              <textarea
+                name="body"
+                placeholder="Share your experience…"
+                rows="5"
+                maxlength="1000"
+                id="review-body"
+                aria-describedby="review-char-count"
+              >{{ user_review.body if user_review else '' }}</textarea>
+              <span class="review-char-count" id="review-char-count" aria-live="polite">
+                <span id="review-char-current">{{ (user_review.body | length) if user_review else 0 }}</span> / 1000
+              </span>
+            </div>
             <div class="review-form-actions">
               <button type="submit" class="btn-primary">
                 {% if user_review %}Update Review{% else %}Post Review{% endif %}
@@ -326,6 +336,9 @@
     const closeButtons = editor.querySelectorAll("[data-review-editor-close]");
     const firstRating = editor.querySelector('input[name="rating"]');
     const bodyField = editor.querySelector('textarea[name="body"]');
+    const ratingError = document.getElementById("review-rating-error");
+    const charCurrent = document.getElementById("review-char-current");
+    const reviewForm = editor.querySelector(".review-editor-form");
 
     const ownReview = document.querySelector("[data-own-review]");
 
@@ -344,6 +357,7 @@
       editor.hidden = true;
       if (ownReview) ownReview.hidden = false;
       openButtons.forEach((btn) => btn.setAttribute("aria-expanded", "false"));
+      if (ratingError) ratingError.hidden = true;
     };
 
     openButtons.forEach((btn) => {
@@ -359,6 +373,35 @@
         closeEditor();
       }
     });
+
+    // Star rating validation
+    if (reviewForm && ratingError) {
+      reviewForm.addEventListener("submit", (e) => {
+        const checked = editor.querySelector('input[name="rating"]:checked');
+        if (!checked) {
+          e.preventDefault();
+          ratingError.hidden = false;
+          firstRating?.focus();
+          return;
+        }
+        ratingError.hidden = true;
+      });
+
+      editor.querySelectorAll('input[name="rating"]').forEach((radio) => {
+        radio.addEventListener("change", () => {
+          ratingError.hidden = true;
+        });
+      });
+    }
+
+    // Character counter
+    if (bodyField && charCurrent) {
+      const updateCounter = () => {
+        charCurrent.textContent = bodyField.value.length;
+      };
+      bodyField.addEventListener("input", updateCounter);
+      updateCounter();
+    }
   });
 
   // ── Special Deals status filter ──────────────────────────────────
