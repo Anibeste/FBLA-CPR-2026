@@ -56,6 +56,19 @@ Home page search (`/`) fetches all approved businesses from the DB, then applies
 ### File uploads
 Uploaded images are saved with a random 10-hex-char prefix to `instance/uploads/` and served by the `/uploads/<filename>` route (`public.uploaded_file`). The `save_upload()` helper in `website/routes/helpers.py` validates extensions and returns the filename.
 
+### Password reset
+Self-service password recovery lives in `website/auth.py`: `/forgot-password`
+(email entry) and `/reset-password/<token>` (new password). Reset tokens are
+**stateless** — `itsdangerous.URLSafeTimedSerializer` signs the user's email
+with `SECRET_KEY` (salt `"password-reset"`, 1-hour expiry); there is no DB
+table for them. The forgot-password handler always returns the same generic
+message whether or not the email exists, to prevent enumeration. Emails are
+sent by `send_password_reset_email()` in `website/email.py`, which POSTs to the
+Resend API (`RESEND_API_KEY`, `MAIL_FROM` env vars; from-address
+`bizboost_noreply@wiz7.dev`). When `RESEND_API_KEY` is unset, the reset link is
+printed to the server console instead of emailed, so the flow is testable
+locally without Resend.
+
 ### AI assistant
 `/api/ai_chat` proxies prompts to the Groq API (model: `llama-3.3-70b-versatile`). The system prompt is read from `AI_SYSTEM_PROMPT.md` in the project root at request time via `load_ai_system_prompt()`. Edit that file to change the assistant's behavior without touching Python code.
 

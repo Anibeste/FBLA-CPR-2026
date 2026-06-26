@@ -4,13 +4,40 @@ hCaptcha bot-verification is performed on signup.
 """
 
 import os, requests
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_login import login_user, logout_user, current_user
+from itsdangerous import URLSafeTimedSerializer, SignatureExpired, BadSignature
 from . import db
 from .models import User, Business
+from .email import send_password_reset_email
 
 auth = Blueprint("auth", __name__)
+
+# ========================= PASSWORD RESET TOKENS ==============================
+# Stateless, signed tokens via itsdangerous (bundled with Flask). The token
+# carries the user's email, signed with the app SECRET_KEY, and expires after
+# RESET_TOKEN_MAX_AGE seconds. No database row is needed.
+RESET_TOKEN_SALT    = "password-reset"
+RESET_TOKEN_MAX_AGE = 3600  # 1 hour
+
+
+def _reset_serializer() -> URLSafeTimedSerializer:
+    """Build a serializer bound to the app's SECRET_KEY for reset tokens."""
+    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt=RESET_TOKEN_SALT)
+
+
+def generate_reset_token(email: str) -> str:
+    """Return a signed, time-limited token encoding ``email``."""
+    return _reset_serializer().dumps(email)
+
+
+def verify_reset_token(token: str):
+    """Return the email encoded in ``token``, or None if invalid/expired."""
+    try:
+        return _reset_serializer().loads(token, max_age=RESET_TOKEN_MAX_AGE)
+    except (SignatureExpired, BadSignature):
+        return None
 
 # ============================= CAPTCHA VERIFICATION =============================
 # hCaptcha: Free, GDPR-compliant bot protection service
@@ -115,6 +142,90 @@ def logout():
     logout_user()
     flash("Logged out successfully.", category="success")
     return redirect(url_for("auth.login"))
+
+
+# ============================ FORGOT PASSWORD =================================
+@auth.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+    """Request a password-reset link by email.
+
+    On POST we always show the same generic confirmation regardless of whether
+    the email belongs to a real account — this prevents email enumeration,
+    consistent with the login handler.
+    """
+    # Already logged in: no reason to reset via email.
+    if current_user.is_authenticated:
+        return redirect(url_for("views.home"))
+
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        user  = User.query.filter_by(email=email).first()
+
+        # Only actually send mail when the account exists; the response is
+        # identical either way.
+        if user:
+            token = generate_reset_token(user.email)
+            reset_url = url_for("auth.reset_password", token=token, _external=True)
+            send_password_reset_email(user.email, reset_url)
+
+        flash(
+            "If an account exists for that email, a password reset link has been sent.",
+            category="success",
+        )
+        return redirect(url_for("auth.login"))
+
+    # GET request: display the email entry form.
+    return render_template("forgot_password.html", user=current_user)
+
+
+# ============================ RESET PASSWORD ==================================
+@auth.route("/reset-password/<token>", methods=["GET", "POST"])
+def reset_password(token):
+    """Set a new password using a valid reset token.
+
+    The token is validated on both GET and POST. Invalid or expired tokens
+    bounce the user back to the forgot-password page with an explanation.
+    """
+    # Already logged in: no reason to reset via email.
+    if current_user.is_authenticated:
+        return redirect(url_for("views.home"))
+
+    email = verify_reset_token(token)
+    if email is None:
+        flash("That password reset link is invalid or has expired. Please request a new one.",
+              category="error")
+        return redirect(url_for("auth.forgot_password"))
+
+    user = User.query.filter_by(email=email).first()
+    if not user:
+        # Account was deleted after the token was issued.
+        flash("That password reset link is no longer valid. Please request a new one.",
+              category="error")
+        return redirect(url_for("auth.forgot_password"))
+
+    if request.method == "POST":
+        pw  = request.form.get("password", "")
+        pw2 = request.form.get("confirm_password", "")
+
+        # Mirror the password rules used at signup.
+        error = None
+        if len(pw) < 6:
+            error = "Password must be at least 6 characters."
+        elif pw != pw2:
+            error = "Passwords do not match."
+
+        if error:
+            return render_template("reset_password.html", user=current_user,
+                                   token=token, reset_error=error)
+
+        user.password = generate_password_hash(pw, method="pbkdf2:sha256")
+        db.session.commit()
+        flash("Your password has been reset. Please log in with your new password.",
+              category="success")
+        return redirect(url_for("auth.login"))
+
+    # GET request: display the new-password form.
+    return render_template("reset_password.html", user=current_user, token=token)
 
 
 # ============================== USER REGISTRATION ==============================
