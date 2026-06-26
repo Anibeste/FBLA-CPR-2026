@@ -237,10 +237,10 @@
     background: var(--rep-amber);
   }
   .rep-kpi-icon {
-    font-size: 1.4rem;
     margin-bottom: 10px;
     display: block;
   }
+  .rep-kpi-icon .icon { width: 1.4rem; height: 1.4rem; }
   .rep-kpi-val {
     font-family: 'Syne', sans-serif;
     font-size: 2.2rem;
@@ -352,7 +352,7 @@
     letter-spacing: .07em;
     color: var(--rep-mid);
   }
-  .rep-rank-head .rep-icon { font-size: 1.1rem; }
+  .rep-rank-head .rep-icon .icon { width: 1.1rem; height: 1.1rem; }
   .rep-rank-row {
     display: flex;
     align-items: center;
@@ -476,7 +476,8 @@
     padding: 60px 40px;
     color: var(--rep-mid);
   }
-  .rep-empty-icon { font-size: 3rem; margin-bottom: 16px; }
+  .rep-empty-icon { margin-bottom: 16px; }
+  .rep-empty-icon .icon { width: 3rem; height: 3rem; }
   .rep-empty h3 { font-family: 'Syne', sans-serif; font-size: 1.2rem; margin-bottom: 8px; color: var(--rep-ink); }
 
   /* ── No sections selected state ── */
@@ -488,7 +489,8 @@
     border: 1px dashed var(--rep-rule);
     border-radius: var(--rep-radius);
   }
-  .rep-none-selected-icon { font-size: 2.5rem; margin-bottom: 14px; }
+  .rep-none-selected-icon { margin-bottom: 14px; }
+  .rep-none-selected-icon .icon { width: 2.5rem; height: 2.5rem; }
   .rep-none-selected h3 { font-family: 'Syne', sans-serif; font-size: 1.1rem; margin-bottom: 8px; color: var(--rep-ink); }
 
   /* ── Print ── */
@@ -518,7 +520,7 @@
   <!-- ── Masthead ── -->
   <div class="rep-masthead">
     <div class="rep-masthead-inner">
-      <div class="rep-eyebrow">⚡ BizBoost · Business Intelligence</div>
+      <div class="rep-eyebrow"><i data-lucide="zap" class="icon" aria-hidden="true"></i> BizBoost · Business Intelligence</div>
       <h1>
         {% if q or category or rating_min or rating_max or saved %}
           Filtered <span>Analysis Report</span>
@@ -546,7 +548,7 @@
           <span class="rep-chip active">Max Rating: {{ rating_max }}★</span>
         {% endif %}
         {% if saved %}
-          <span class="rep-chip active">❤️ Saved Only</span>
+          <span class="rep-chip active"><i data-lucide="heart" class="icon icon-heart-filled" aria-hidden="true"></i> Saved Only</span>
         {% endif %}
         {% if not q and not category and not rating_min and not rating_max and not saved %}
           <span class="rep-chip">All Approved Businesses</span>
@@ -555,13 +557,13 @@
 
       <div class="rep-actions">
         <button type="button" class="rep-btn rep-btn-customize" id="repCustomizeToggle">
-          ⚙ Customize Report
+          <i data-lucide="settings" class="icon" aria-hidden="true"></i> Customize Report
         </button>
         <a href="{{ url_for('views.home', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="rep-btn rep-btn-back">
           ← Back to Results
         </a>
         <button class="rep-btn rep-btn-print" onclick="window.print()">
-          🖨 Print / Save PDF
+          <i data-lucide="printer" class="icon" aria-hidden="true"></i> Print / Save PDF
         </button>
       </div>
 
@@ -616,7 +618,7 @@
     {% if total_businesses == 0 %}
     <!-- Empty state -->
     <div class="rep-empty">
-      <div class="rep-empty-icon">🔍</div>
+      <div class="rep-empty-icon"><i data-lucide="search" class="icon" aria-hidden="true"></i></div>
       <h3>No businesses match your filters</h3>
       <p>Try adjusting your search or <a href="{{ url_for('views.report') }}">view the full report</a>.</p>
     </div>
@@ -624,7 +626,7 @@
     {% elif not (show_kpi or show_charts or show_cat_table or show_rankings or show_cat_chart) %}
     <!-- No sections selected -->
     <div class="rep-none-selected">
-      <div class="rep-none-selected-icon">⚙</div>
+      <div class="rep-none-selected-icon"><i data-lucide="settings" class="icon" aria-hidden="true"></i></div>
       <h3>No sections selected</h3>
       <p>Use "Customize Report" above to choose at least one section to display.</p>
     </div>
@@ -641,27 +643,27 @@
       </div>
       <div class="rep-kpi-grid">
         <div class="rep-kpi">
-          <span class="rep-kpi-icon">🏪</span>
+          <span class="rep-kpi-icon"><i data-lucide="store" class="icon" aria-hidden="true"></i></span>
           <div class="rep-kpi-val">{{ total_businesses }}</div>
           <div class="rep-kpi-label">Businesses</div>
         </div>
         <div class="rep-kpi">
-          <span class="rep-kpi-icon">💬</span>
+          <span class="rep-kpi-icon"><i data-lucide="message-circle" class="icon" aria-hidden="true"></i></span>
           <div class="rep-kpi-val">{{ total_reviews }}</div>
           <div class="rep-kpi-label">Total Reviews</div>
         </div>
         <div class="rep-kpi">
-          <span class="rep-kpi-icon">⭐</span>
+          <span class="rep-kpi-icon"><i data-lucide="star" class="icon" aria-hidden="true"></i></span>
           <div class="rep-kpi-val">{{ avg_rating_global }}</div>
           <div class="rep-kpi-label">Avg Rating</div>
         </div>
         <div class="rep-kpi">
-          <span class="rep-kpi-icon">❤️</span>
+          <span class="rep-kpi-icon"><i data-lucide="heart" class="icon icon-heart-filled" aria-hidden="true"></i></span>
           <div class="rep-kpi-val">{{ total_favorites }}</div>
           <div class="rep-kpi-label">Total Saves</div>
         </div>
         <div class="rep-kpi">
-          <span class="rep-kpi-icon">🏷️</span>
+          <span class="rep-kpi-icon"><i data-lucide="tag" class="icon" aria-hidden="true"></i></span>
           <div class="rep-kpi-val">{{ total_deals }}</div>
           <div class="rep-kpi-label">Active Deals</div>
         </div>
@@ -776,7 +778,7 @@
         <!-- Top rated -->
         <div class="rep-rank-card">
           <div class="rep-rank-head">
-            <span class="rep-icon">⭐</span>
+            <span class="rep-icon"><i data-lucide="star" class="icon" aria-hidden="true"></i></span>
             <h3>Highest Rated</h3>
           </div>
           {% if top_rated %}
@@ -798,7 +800,7 @@
         <!-- Most reviewed -->
         <div class="rep-rank-card">
           <div class="rep-rank-head">
-            <span class="rep-icon">💬</span>
+            <span class="rep-icon"><i data-lucide="message-circle" class="icon" aria-hidden="true"></i></span>
             <h3>Most Reviewed</h3>
           </div>
           {% if most_reviewed %}
@@ -820,7 +822,7 @@
         <!-- Most saved -->
         <div class="rep-rank-card">
           <div class="rep-rank-head">
-            <span class="rep-icon">❤️</span>
+            <span class="rep-icon"><i data-lucide="heart" class="icon icon-heart-filled" aria-hidden="true"></i></span>
             <h3>Most Saved</h3>
           </div>
           {% if most_favorited %}
@@ -842,7 +844,7 @@
         <!-- Most deals -->
         <div class="rep-rank-card">
           <div class="rep-rank-head">
-            <span class="rep-icon">🏷️</span>
+            <span class="rep-icon"><i data-lucide="tag" class="icon" aria-hidden="true"></i></span>
             <h3>Most Active Deals</h3>
           </div>
           {% if most_deals and most_deals[0].deals | length > 0 %}

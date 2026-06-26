@@ -367,11 +367,12 @@ document.addEventListener("DOMContentLoaded", () => {
         const data = await resp.json();
         if (btn.classList.contains("btn-fav")) {
           btn.classList.toggle("favorited", data.favorited);
-          btn.textContent = data.favorited ? "❤️ Save" : "🤍 Save";
+          btn.innerHTML = `<i data-lucide="heart" class="icon${data.favorited ? " icon-heart-filled" : ""}" aria-hidden="true"></i> ${data.favorited ? "Saved" : "Save"}`;
         } else {
           btn.classList.toggle("favorited", data.favorited);
-          btn.textContent = data.favorited ? "❤️ Saved" : "🤍 Save";
+          btn.innerHTML = `<i data-lucide="heart" class="icon${data.favorited ? " icon-heart-filled" : ""}" aria-hidden="true"></i> ${data.favorited ? "Saved" : "Save"}`;
         }
+        if (window.lucide) lucide.createIcons();
       } catch {
         // Fallback to normal form submit on network error
         form.submit();
@@ -446,14 +447,14 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!resp.ok) {
           // Hard error from server
           results.classList.add("error");
-          results.innerHTML = `<h4>❌ Import Failed</h4><p>${data.error || "Unknown error"}</p>`;
+          results.innerHTML = `<h4>Import Failed</h4><p>${data.error || "Unknown error"}</p>`;
         } else {
           // Determine tone: all good, partial, or all failed
           const tone = data.errors > 0 || data.skipped > 0 ? "partial" : "success";
           results.classList.add(tone);
 
           let html = `
-            <h4>${tone === "success" ? "✅ Import Complete" : "⚠️ Import Finished with Notices"}</h4>
+            <h4>${tone === "success" ? "Import Complete" : "Import Finished with Notices"}</h4>
             <div class="import-stat-row">
               <div class="import-stat">
                 <span class="import-stat-num">${data.imported}</span>
@@ -486,7 +487,7 @@ document.addEventListener("DOMContentLoaded", () => {
         progress.classList.add("hidden");
         results.classList.remove("hidden");
         results.classList.add("error");
-        results.innerHTML = `<h4>❌ Network Error</h4><p>Could not reach the server. Please try again.</p>`;
+        results.innerHTML = `<h4>Network Error</h4><p>Could not reach the server. Please try again.</p>`;
       }
 
       importBtn.disabled = false;

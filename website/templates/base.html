@@ -28,6 +28,9 @@
     />
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}"/>
 
+    <!-- Lucide icon library -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
     <!-- Block for page-specific head content (additional CSS, meta tags, etc.) -->
     {% block head %}{% endblock %}
   </head>
@@ -40,7 +43,7 @@
       <div class="header-inner">
         <!-- Logo linking to homepage -->
         <a href="/" class="logo">
-          <span class="logo-icon">⚡</span>
+          <i data-lucide="zap" class="icon logo-icon" aria-hidden="true"></i>
           <span class="logo-text">BizBoost</span>
         </a>
 
@@ -143,7 +146,8 @@
     <!-- Site footer with copyright and branding -->
     <footer class="site-footer">
       <div class="footer-inner">
-        <span class="logo-text">⚡ BizBoost</span>
+        <i data-lucide="zap" class="icon logo-icon" aria-hidden="true"></i>
+        <span class="logo-text">BizBoost</span>
         <p>&copy; 2026 BizBoost. Supporting local, one click at a time.</p>
       </div>
     </footer>
@@ -153,5 +157,8 @@
 
     <!-- Block for page-specific JavaScript -->
     {% block scripts %}{% endblock %}
+
+    <!-- Initialize Lucide icons after all content and scripts are loaded -->
+    <script>if (window.lucide) lucide.createIcons();</script>
   </body>
 </html>

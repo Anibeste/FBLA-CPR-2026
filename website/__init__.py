@@ -4,8 +4,8 @@ from __future__ import annotations
 import os
 import secrets
 
-from flask import Flask, abort, request, session
-from flask_login import LoginManager
+from flask import Flask, abort, render_template, request, session
+from flask_login import LoginManager, current_user
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.middleware.proxy_fix import ProxyFix
 
@@ -116,6 +116,11 @@ def create_app():
             return None
         return user
 
+    # === Global Template Context ===
+    @app.context_processor
+    def inject_user():
+        return {"user": current_user}
+
     # === CSRF Protection ===
     # Make CSRF token generation available to all templates and request handlers
     @app.context_processor
@@ -173,6 +178,11 @@ def create_app():
         # Disable camera, microphone, and geolocation API access
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         return response
+
+    # === Error Handlers ===
+    @app.errorhandler(404)
+    def page_not_found(e):
+        return render_template("404.html"), 404
 
     # Return configured Flask application instance
     return app

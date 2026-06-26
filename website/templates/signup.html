@@ -8,17 +8,17 @@
 {% block content %}
 <div class="auth-page">
   <div class="auth-card">
-    <div class="auth-logo">⚡ BizBoost</div>
+    <div class="auth-logo"><i data-lucide="zap" class="icon" aria-hidden="true"></i> BizBoost</div>
     <h1>Create your account</h1>
     <p class="auth-sub">Join the community supporting local businesses.</p>
 
     <!-- Account Type Toggle -->
     <div class="type-toggle" role="group" aria-label="Account type">
       <button type="button" class="type-btn {% if account_type == 'customer' %}active{% endif %}" data-type="customer">
-        👤 Customer
+        <i data-lucide="user" class="icon" aria-hidden="true"></i> Customer
       </button>
       <button type="button" class="type-btn {% if account_type == 'business' %}active{% endif %}" data-type="business">
-        🏪 Business Owner
+        <i data-lucide="store" class="icon" aria-hidden="true"></i> Business Owner
       </button>
     </div>
 
@@ -57,7 +57,7 @@
           </select>
         </div>
         <div class="info-note">
-          ⏳ Business accounts are reviewed by our team before going live. You'll still be able to set up your profile while waiting.
+          <i data-lucide="clock" class="icon" aria-hidden="true"></i> Business accounts are reviewed by our team before going live. You'll still be able to set up your profile while waiting.
         </div>
       </div>
 

@@ -37,6 +37,14 @@
   --shadow: 0 4px 24px rgba(15, 27, 45, 0.12);
   --shadow-lg: 0 12px 48px rgba(15, 27, 45, 0.18);
   --transition: 0.2s ease;
+
+  /* z-index scale — one ordered ladder instead of scattered magic numbers */
+  --z-base: 1;
+  --z-footer: 10;
+  --z-header: 1000;
+  --z-dialog: 3000;
+  --z-flash: 4000;
+  --z-skip: 5000;
 }
 
 /* ── Reset ─────────────────────────────────────────────────────── */
@@ -63,15 +71,36 @@ html {
   background: var(--navy);
 }
 
+p {
+  text-wrap: pretty;
+}
+
 body {
   font-family: "DM Sans", sans-serif;
   background: var(--cream);
   color: var(--gray-800);
   line-height: 1.6;
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* ── Lucide icon base ───────────────────────────────────────────── */
+.icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  flex-shrink: 0;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icon-heart-filled {
+  fill: currentColor;
 }
 
 /* ── Scrollbar ──────────────────────────────────────────────────── */
@@ -121,6 +150,8 @@ h4,
 h5 {
   font-family: "Syne", sans-serif;
   line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
   color: var(--navy);
 }
 
@@ -145,7 +176,7 @@ img {
   background: var(--navy);
   color: #fff;
   padding: 8px 16px;
-  z-index: 9999;
+  z-index: var(--z-skip);
   border-radius: 0 0 8px 0;
 }
 .skip-link:focus {
@@ -157,7 +188,7 @@ img {
   background: var(--navy);
   position: sticky;
   top: 0;
-  z-index: 1000;
+  z-index: var(--z-header);
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
   transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
@@ -182,7 +213,9 @@ img {
   text-decoration: none;
 }
 .logo-icon {
-  font-size: 1.5rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  vertical-align: middle;
 }
 .logo-text {
   font-family: "Syne", sans-serif;
@@ -273,7 +306,7 @@ img {
   position: fixed;
   top: 76px;
   right: 20px;
-  z-index: 9999;
+  z-index: var(--z-flash);
   width: 360px;
   max-width: calc(100vw - 40px);
 }
@@ -329,11 +362,11 @@ img {
   padding: 12px 24px;
   margin-top: auto;
   position: relative;
-  z-index: 10;
+  z-index: var(--z-footer);
 }
 main {
   position: relative;
-  z-index: 1;
+  z-index: var(--z-base);
   flex: 1 0 auto;
 }
 .footer-inner {
@@ -504,7 +537,7 @@ main {
 .confirm-dialog {
   position: fixed;
   inset: 0;
-  z-index: 3000;
+  z-index: var(--z-dialog);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -754,6 +787,7 @@ main {
   font-size: clamp(2rem, 4vw, 3.2rem);
   color: #fff;
   line-height: 1.1;
+  letter-spacing: -0.03em;
   margin-bottom: 16px;
 }
 .hero h1 em {
@@ -1165,8 +1199,12 @@ main {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 3rem;
   background: linear-gradient(135deg, var(--navy-mid), var(--navy-lt));
+  color: rgba(255, 255, 255, 0.6);
+}
+.biz-card-placeholder .icon {
+  width: 2.5rem;
+  height: 2.5rem;
 }
 .biz-card-img .category-badge {
   position: absolute;
@@ -1226,8 +1264,11 @@ main {
   padding: 32px;
 }
 .empty-icon {
-  font-size: 3rem;
   margin-bottom: 16px;
+}
+.empty-icon .icon {
+  width: 3rem;
+  height: 3rem;
 }
 .empty-state h3 {
   font-size: 1.2rem;
@@ -1268,8 +1309,12 @@ main {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 2.5rem;
   border-radius: 12px;
+  color: rgba(255, 255, 255, 0.6);
+}
+.detail-logo-placeholder .icon {
+  width: 2.5rem;
+  height: 2.5rem;
 }
 .detail-hero-info {
   flex: 1;
@@ -1851,13 +1896,17 @@ main {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.3rem;
+  color: rgba(255, 255, 255, 0.65);
   flex-shrink: 0;
 }
 .fav-logo img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.fav-logo .icon {
+  width: 1.3rem;
+  height: 1.3rem;
 }
 .fav-row div strong {
   display: block;
@@ -1872,7 +1921,7 @@ main {
 
 /* ── Auth pages ──────────────────────────────────────────────────── */
 .auth-page {
-  min-height: calc(100vh - 140px);
+  min-height: calc(100dvh - 140px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2067,8 +2116,12 @@ main {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.5rem;
   flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.65);
+}
+.admin-logo-placeholder .icon {
+  width: 1.5rem;
+  height: 1.5rem;
 }
 .admin-card-header h3 {
   font-size: 1.05rem;
@@ -2283,6 +2336,32 @@ main {
   border-radius: 3px;
 }
 
+/* Respect users who ask for less motion: drop transitions, animations,
+   transform-based hover lifts, and smooth scrolling. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .btn-primary:hover,
+  .biz-card:hover,
+  .guide-link-btn:hover,
+  .carousel-nav:hover,
+  .hero-panel-close:hover {
+    transform: none;
+  }
+  .carousel-track {
+    transition: none;
+  }
+}
+
 /* Utility: hidden class used by JS toggles (e.g. biz-extra fields) */
 .hidden {
   display: none !important;
@@ -2366,7 +2445,7 @@ main {
   background: #f0fdf4;
   color: #065f46;
 }
-.import-file-icon { font-size: 1.1rem; }
+.import-file-icon { width: 1.4rem; height: 1.4rem; vertical-align: middle; }
 .import-file-label input[type="file"] { display: none; }
 
 .import-progress {

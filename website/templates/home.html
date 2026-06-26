@@ -12,7 +12,7 @@ Businesses{% endblock %} {% block content %}
           type="text"
           name="q"
           value="{{ q }}"
-          placeholder="🔍  Search businesses, food, services…"
+          placeholder="Search businesses, food, services…"
           aria-label="Search businesses"
           autocomplete="off"
         />
@@ -98,7 +98,7 @@ Businesses{% endblock %} {% block content %}
         {% if user.is_authenticated %}
         <select name="saved" aria-label="Saved businesses filter">
           <option value="">All businesses</option>
-          <option value="true" {% if saved == "true" %}selected{% endif %}>❤️ Saved only</option>
+          <option value="true" {% if saved == "true" %}selected{% endif %}>Saved only</option>
         </select>
         {% endif %}
         <button type="submit" class="btn-primary">Search</button>
@@ -226,14 +226,14 @@ Businesses{% endblock %} {% block content %}
         <span class="count-badge">{{ business_total }}</span>
       </h2>
       {% if q or category or rating_min or rating_max or saved %}
-      <a href="/" class="btn-ghost">Clear filters ✕</a>
+      <a href="/" class="btn-ghost">Clear filters <i data-lucide="x" class="icon" aria-hidden="true"></i></a>
       {% endif %}
     </div>
     <div class="export-controls">
-      <a href="{{ url_for('views.report', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost">📊 View Report</a>
-      <a href="{{ url_for('views.export', format='json', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost">📥 Export JSON</a>
-      <a href="{{ url_for('views.export', format='csv', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost">📥 Export CSV</a>
-      <a href="{{ url_for('views.export', format='xlsx', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost">📥 Export Excel</a>
+      <a href="{{ url_for('views.report', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost"><i data-lucide="bar-chart-2" class="icon" aria-hidden="true"></i> View Report</a>
+      <a href="{{ url_for('views.export', format='json', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost"><i data-lucide="download" class="icon" aria-hidden="true"></i> Export JSON</a>
+      <a href="{{ url_for('views.export', format='csv', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost"><i data-lucide="download" class="icon" aria-hidden="true"></i> Export CSV</a>
+      <a href="{{ url_for('views.export', format='xlsx', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost"><i data-lucide="download" class="icon" aria-hidden="true"></i> Export Excel</a>
     </div>
   </div>
 
@@ -253,10 +253,10 @@ Businesses{% endblock %} {% block content %}
           />
           {% else %}
           <div class="biz-card-placeholder">
-            {% set emoji_map = {'Food & Drink': '🍽️', 'Retail': '🛍️',
-            'Services': '🔧', 'Health & Beauty': '💆', 'Entertainment': '🎉',
-            'Education': '📚', 'Home & Garden': '🌱'} %} {{
-            emoji_map.get(biz.category, '🏪') }}
+            {% set icon_map = {'Food & Drink': 'utensils', 'Retail': 'shopping-bag',
+            'Services': 'wrench', 'Health & Beauty': 'sparkles', 'Entertainment': 'music',
+            'Education': 'book-open', 'Home & Garden': 'leaf'} %}
+            <i data-lucide="{{ icon_map.get(biz.category, 'store') }}" class="icon" aria-hidden="true"></i>
           </div>
           {% endif %}
           <span class="category-badge">{{ biz.category }}</span>
@@ -277,7 +277,7 @@ Businesses{% endblock %} {% block content %}
             biz.description and biz.description|length > 90 %}…{% endif %}
           </p>
           {% if biz.address %}
-          <p class="biz-addr">📍 {{ biz.address }}</p>
+          <p class="biz-addr"><i data-lucide="map-pin" class="icon" aria-hidden="true"></i> {{ biz.address }}</p>
           {% endif %}
         </div>
       </a>
@@ -293,7 +293,7 @@ Businesses{% endblock %} {% block content %}
             class="btn-fav {% if biz.id in fav_ids %}favorited{% endif %}"
             title="{% if biz.id in fav_ids %}Remove from favorites{% else %}Save to favorites{% endif %}"
           >
-            {% if biz.id in fav_ids %}❤️{% else %}🤍{% endif %} Save
+            <i data-lucide="heart" class="icon {% if biz.id in fav_ids %}icon-heart-filled{% endif %}" aria-hidden="true"></i> {% if biz.id in fav_ids %}Saved{% else %}Save{% endif %}
           </button>
         </form>
         {% endif %}
@@ -354,7 +354,7 @@ Businesses{% endblock %} {% block content %}
   {% endif %}
   {% else %}
   <div class="empty-state">
-    <div class="empty-icon">🔍</div>
+    <div class="empty-icon"><i data-lucide="search" class="icon" aria-hidden="true"></i></div>
     <h3>No businesses found</h3>
     <p>Try adjusting your search or <a href="/">view all businesses</a>.</p>
   </div>

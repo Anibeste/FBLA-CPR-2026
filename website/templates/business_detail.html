@@ -11,7 +11,7 @@
           alt="{{ biz.name }} logo"
         />
         {% else %}
-        <div class="detail-logo-placeholder">🏪</div>
+        <div class="detail-logo-placeholder"><i data-lucide="store" class="icon" aria-hidden="true"></i></div>
         {% endif %}
       </div>
       <div class="detail-hero-info">
@@ -27,19 +27,19 @@
           >
         </div>
         {% if biz.address %}
-        <p>📍 {{ biz.address }}</p>
+        <p><i data-lucide="map-pin" class="icon" aria-hidden="true"></i> {{ biz.address }}</p>
         {% endif %} {% if biz.phone %}
-        <p>📞 <a href="tel:{{ biz.phone }}">{{ biz.phone }}</a></p>
+        <p><i data-lucide="phone" class="icon" aria-hidden="true"></i> <a href="tel:{{ biz.phone }}">{{ biz.phone }}</a></p>
         {% endif %} {% if biz.website %}
         <p>
-          🌐
+          <i data-lucide="globe" class="icon" aria-hidden="true"></i>
           <a href="{{ biz.website }}" target="_blank" rel="noopener"
             >{{ biz.website }}</a
           >
         </p>
         {% endif %} {% if biz.owner and biz.owner.email %}
         <p>
-          ✉️ 
+          <i data-lucide="mail" class="icon" aria-hidden="true"></i>
           <a href="mailto:{{ biz.owner.email }}">{{ biz.owner.email }}</a>
         </p>
         {% endif %}
@@ -54,7 +54,7 @@
           type="submit"
           class="btn-fav-big {% if favorited %}favorited{% endif %}"
         >
-          {% if favorited %}❤️ Saved{% else %}🤍 Save{% endif %}
+          <i data-lucide="heart" class="icon {% if favorited %}icon-heart-filled{% endif %}" aria-hidden="true"></i> {% if favorited %}Saved{% else %}Save{% endif %}
         </button>
       </form>
       {% endif %}
@@ -83,7 +83,7 @@
       <!-- Deals -->
       <section class="card deals-card" id="special-deals">
         <div class="deals-card-header">
-          <h2>🏷️ Special Deals</h2>
+          <h2><i data-lucide="tag" class="icon" aria-hidden="true"></i> Special Deals</h2>
           <div class="deal-filter" data-deal-filter>
             <button
               type="button"
@@ -205,7 +205,7 @@
                 type="submit"
                 form="review-delete-form"
                 class="btn-ghost-danger review-delete-btn"
-              >✕ Delete</button>
+              ><i data-lucide="x" class="icon" aria-hidden="true"></i> Delete</button>
               {% endif %}
             </div>
           </form>
@@ -276,7 +276,7 @@
                 type="submit"
                 class="btn-ghost-danger review-delete-btn"
               >
-                ✕ Delete
+                <i data-lucide="x" class="icon" aria-hidden="true"></i> Delete
               </button>
             </form>
             {% if user.id == review.user_id %}
@@ -296,7 +296,7 @@
     {% if user.is_authenticated and user.id == biz.user_id %}
     <aside class="detail-sidebar">
       <div class="card owner-card">
-        <h3>⚙️ Owner Controls</h3>
+        <h3><i data-lucide="settings" class="icon" aria-hidden="true"></i> Owner Controls</h3>
         <a
           href="{{ url_for('views.edit_business') }}"
           class="btn-primary full-width"

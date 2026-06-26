@@ -34,14 +34,14 @@
 
   const wrapper = el("div", "ai-widget-wrapper");
   wrapper.innerHTML = `
-    <button id="ai-widget-toggle" class="ai-toggle" aria-label="Open AI assistant" aria-expanded="false">💬</button>
+    <button id="ai-widget-toggle" class="ai-toggle" aria-label="Open AI assistant" aria-expanded="false"><i data-lucide="message-circle" style="width:22px;height:22px;display:inline-block;vertical-align:middle;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;"></i></button>
     <div id="ai-widget-panel" class="ai-panel" hidden aria-label="AI assistant panel" role="dialog">
 
       <!-- Tab bar -->
       <div class="ai-tabs" role="tablist">
-        <button class="ai-tab ai-tab--active" data-tab="chat" role="tab" aria-selected="true"  aria-controls="tab-chat">💬 Ask AI</button>
-        <button class="ai-tab"               data-tab="recs" role="tab" aria-selected="false" aria-controls="tab-recs">✨ For You</button>
-        <button id="ai-widget-close" class="ai-close" aria-label="Close assistant">✕</button>
+        <button class="ai-tab ai-tab--active" data-tab="chat" role="tab" aria-selected="true"  aria-controls="tab-chat"><i data-lucide="message-circle" style="width:14px;height:14px;display:inline-block;vertical-align:middle;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;"></i> Ask AI</button>
+        <button class="ai-tab"               data-tab="recs" role="tab" aria-selected="false" aria-controls="tab-recs"><i data-lucide="sparkles" style="width:14px;height:14px;display:inline-block;vertical-align:middle;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;"></i> For You</button>
+        <button id="ai-widget-close" class="ai-close" aria-label="Close assistant"><i data-lucide="x" style="width:14px;height:14px;display:inline-block;vertical-align:middle;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;"></i></button>
       </div>
 
       <!-- Chat tab -->
@@ -64,6 +64,7 @@
     </div>
   `;
   document.body.appendChild(wrapper);
+  if (window.lucide) lucide.createIcons();
 
   const csrfMeta = document.querySelector('meta[name="csrf-token"]');
   const csrfToken = csrfMeta ? csrfMeta.content : "";
@@ -375,7 +376,8 @@
           img.alt = biz.name;
           logoDiv.appendChild(img);
         } else {
-          logoDiv.textContent = "🏪";
+          logoDiv.innerHTML = '<i data-lucide="store" style="width:24px;height:24px;display:inline-block;vertical-align:middle;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;"></i>';
+          if (window.lucide) lucide.createIcons();
         }
 
         // Build star string from numeric rating

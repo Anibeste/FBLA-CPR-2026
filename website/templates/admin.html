@@ -6,7 +6,7 @@
 <div class="admin-page">
   <!-- Hero Section: Page title and description -->
   <div class="admin-hero">
-    <h1>⚙️ Admin Dashboard</h1>
+    <h1><i data-lucide="settings" class="icon" aria-hidden="true"></i> Admin Dashboard</h1>
     <p>Moderate businesses, manage users, and keep BizBoost trustworthy.</p>
   </div>
 
@@ -33,7 +33,7 @@
     data-admin-page-size="{{ pending_biz_page_size }}"
     data-admin-total-items="{{ pending_biz_total }}"
   >
-    <h2>🏪 Pending Business Verifications</h2>
+    <h2><i data-lucide="store" class="icon" aria-hidden="true"></i> Pending Business Verifications</h2>
     {% if pending_biz %}
     <!-- Business Cards Grid: Display each pending business with details and actions -->
     <div class="admin-cards" data-admin-pagination-items>
@@ -55,7 +55,7 @@
           />
           {% else %}
           <!-- Placeholder Icon: Default icon when no logo uploaded -->
-          <div class="admin-logo-placeholder">🏪</div>
+          <div class="admin-logo-placeholder"><i data-lucide="store" class="icon" aria-hidden="true"></i></div>
           {% endif %}
           <div>
             <h3><a href="{{ url_for('views.business_detail', biz_id=biz.id) }}" target="_blank" class="admin-biz-link">{{ biz.name }}</a></h3>
@@ -96,7 +96,7 @@
             action="{{ url_for('views.approve_biz', biz_id=biz.id) }}"
             method="POST"
           >
-            <button type="submit" class="btn-approve">✅ Approve</button>
+            <button type="submit" class="btn-approve"><i data-lucide="check-circle" class="icon" aria-hidden="true"></i> Approve</button>
           </form>
           <!-- Reject Form: Keeps business hidden with confirmation dialog -->
           <form
@@ -111,7 +111,7 @@
               type="submit"
               class="btn-reject"
             >
-              ❌ Reject
+              <i data-lucide="x-circle" class="icon" aria-hidden="true"></i> Reject
             </button>
           </form>
         </div>
@@ -121,7 +121,7 @@
     {% else %}
     <!-- Empty State: Message when no businesses are pending -->
     <div class="empty-state small">
-      <p>✅ No businesses awaiting verification.</p>
+      <p><i data-lucide="check-circle" class="icon" aria-hidden="true"></i> No businesses awaiting verification.</p>
     </div>
     {% endif %}
     {% if pending_biz_total_pages > 1 %}
@@ -158,7 +158,7 @@
     data-admin-page-size="{{ all_users_page_size }}"
     data-admin-total-items="{{ all_users_total }}"
   >
-    <h2>👥 User Management</h2>
+    <h2><i data-lucide="users" class="icon" aria-hidden="true"></i> User Management</h2>
     <!-- User Table: Comprehensive list of all registered users -->
     <div class="admin-table-wrap">
       <table class="admin-table">
@@ -283,7 +283,7 @@
     data-admin-page-size="{{ flagged_reviews_page_size }}"
     data-admin-total-items="{{ flagged_reviews_total }}"
   >
-    <h2>💬 Recent Reviews (Moderation)</h2>
+    <h2><i data-lucide="message-circle" class="icon" aria-hidden="true"></i> Recent Reviews (Moderation)</h2>
     {% if flagged_reviews %}
     <!-- Reviews Table: List of recent reviews with moderation actions -->
     <div class="admin-table-wrap">
@@ -390,7 +390,7 @@
 
   <!-- ── Bulk Business Import ── -->
   <section class="admin-section">
-    <h2>📦 Bulk Business Import</h2>
+    <h2><i data-lucide="package" class="icon" aria-hidden="true"></i> Bulk Business Import</h2>
     <div class="import-card">
       <div class="import-intro">
         <p>Upload a <strong>.json</strong> file to import multiple businesses at once. Each business is approved immediately and given a stub owner account. Seed reviews can be included to pre-populate ratings.</p>
@@ -420,7 +420,7 @@
       <!-- Upload form -->
       <form id="importForm" class="import-form">
         <label class="import-file-label" for="jsonFile">
-          <span class="import-file-icon">📂</span>
+          <i data-lucide="folder-open" class="icon import-file-icon" aria-hidden="true"></i>
           <span id="fileLabel">Choose JSON file…</span>
           <input type="file" id="jsonFile" accept=".json" required>
         </label>

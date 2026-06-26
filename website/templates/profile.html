@@ -12,10 +12,10 @@
     <div class="profile-info">
       <h1>{{ user.first_name }} {{ user.last_name }}</h1>
       <span class="account-type-badge {{ user.account_type }}">
-        {% if user.account_type == 'business' %}🏪 Business{% else %}👤 Customer{% endif %}
+        {% if user.account_type == 'business' %}<i data-lucide="store" class="icon" aria-hidden="true"></i> Business{% else %}<i data-lucide="user" class="icon" aria-hidden="true"></i> Customer{% endif %}
       </span>
       {% if user.is_verified %}
-        <span class="verified-badge">✅ Verified</span>
+        <span class="verified-badge"><i data-lucide="check-circle" class="icon" aria-hidden="true"></i> Verified</span>
       {% endif %}
       <p class="muted">{{ user.email }}</p>
     </div>
@@ -30,12 +30,12 @@
         <!-- Business status banner -->
         {% if biz.status == 'pending' %}
           <div class="status-banner pending">
-            ⏳ Your business listing is <strong>pending admin review</strong>. It will appear publicly once approved.
+            <i data-lucide="clock" class="icon" aria-hidden="true"></i> Your business listing is <strong>pending admin review</strong>. It will appear publicly once approved.
           </div>
         {% elif biz.status == 'rejected' %}
           <div class="status-banner rejected">
             <div class="status-banner-body">
-              <span>❌ Your business listing was <strong>not approved</strong>. Update your listing and resubmit it for review.</span>
+              <span><i data-lucide="x-circle" class="icon" aria-hidden="true"></i> Your business listing was <strong>not approved</strong>. Update your listing and resubmit it for review.</span>
               <div class="status-banner-actions">
                 <form action="{{ url_for('views.resubmit_business') }}" method="POST" style="display:inline">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -46,7 +46,7 @@
           </div>
         {% else %}
           <div class="status-banner approved">
-            ✅ Your business is <strong>live and visible</strong> to customers!
+            <i data-lucide="check-circle" class="icon" aria-hidden="true"></i> Your business is <strong>live and visible</strong> to customers!
             <a href="{{ url_for('views.business_detail', biz_id=biz.id) }}">View public page →</a>
           </div>
         {% endif %}
@@ -55,7 +55,7 @@
           <!-- Listing Info -->
           <section class="card">
             <div class="card-header-row">
-              <h2>📋 Your Listing</h2>
+              <h2><i data-lucide="clipboard-list" class="icon" aria-hidden="true"></i> Your Listing</h2>
               <a href="{{ url_for('views.edit_business') }}" class="btn-secondary">Edit</a>
             </div>
             <table class="info-table">
@@ -71,7 +71,7 @@
 
           <!-- Stats -->
           <section class="card stats-card">
-            <h2>📊 Stats</h2>
+            <h2><i data-lucide="bar-chart-2" class="icon" aria-hidden="true"></i> Stats</h2>
             <div class="stat-grid">
               <div class="stat-box">
                 <div class="stat-num">{{ biz.avg_rating }}</div>
@@ -95,7 +95,7 @@
 
         <!-- Manage Deals -->
         <section class="card" id="manage-deals">
-          <h2>🏷️ Manage Deals</h2>
+          <h2><i data-lucide="tag" class="icon" aria-hidden="true"></i> Manage Deals</h2>
           <form action="{{ url_for('views.add_deal') }}" method="POST" class="deal-form">
             <div class="deal-form-grid">
               <div class="form-group">
@@ -136,9 +136,9 @@
                     <p class="deal-tile-desc">{{ deal.description }}</p>
                   {% endif %}
                   <div class="deal-tile-meta">
-                    <span>🟢 Starts: {{ deal.starts_at.strftime('%b %d, %Y') if deal.starts_at else '—' }}</span>
-                    <span>🔴 Expires: {{ deal.expires_at.strftime('%b %d, %Y') if deal.expires_at else 'No expiry' }}</span>
-                    {% if deal.code %}<span>🏷️ Code: <code>{{ deal.code }}</code></span>{% endif %}
+                    <span><i data-lucide="calendar" class="icon" aria-hidden="true"></i> Starts: {{ deal.starts_at.strftime('%b %d, %Y') if deal.starts_at else '—' }}</span>
+                    <span><i data-lucide="calendar-x" class="icon" aria-hidden="true"></i> Expires: {{ deal.expires_at.strftime('%b %d, %Y') if deal.expires_at else 'No expiry' }}</span>
+                    {% if deal.code %}<span><i data-lucide="tag" class="icon" aria-hidden="true"></i> Code: <code>{{ deal.code }}</code></span>{% endif %}
                   </div>
                   <form action="{{ url_for('views.delete_deal', deal_id=deal.id) }}" method="POST"
                     class="deal-tile-actions"
@@ -158,7 +158,7 @@
 
         <!-- Reviews received -->
         <section class="card">
-          <h2>💬 Reviews Received</h2>
+          <h2><i data-lucide="message-circle" class="icon" aria-hidden="true"></i> Reviews Received</h2>
           {% if biz.reviews %}
             {% for review in biz.reviews | sort(attribute='created_at', reverse=True) %}
               <div class="review-item">
@@ -191,7 +191,7 @@
 
         <!-- Saved Businesses -->
         <section class="card">
-          <h2>❤️ Saved Businesses</h2>
+          <h2><i data-lucide="heart" class="icon icon-heart-filled" aria-hidden="true"></i> Saved Businesses</h2>
           {% if favorites %}
             <div class="fav-list">
               {% for biz in favorites %}
@@ -200,7 +200,7 @@
                     {% if biz.logo_url %}
                       <img src="{{ url_for('views.uploaded_file', filename=biz.logo_url) }}" alt="{{ biz.name }}">
                     {% else %}
-                      🏪
+                      <i data-lucide="store" class="icon" aria-hidden="true"></i>
                     {% endif %}
                   </div>
                   <div>
@@ -222,7 +222,7 @@
 
         <!-- My Reviews -->
         <section class="card">
-          <h2>⭐ My Reviews</h2>
+          <h2><i data-lucide="star" class="icon" aria-hidden="true"></i> My Reviews</h2>
           {% if user.reviews %}
             {% for review in user.reviews | sort(attribute='created_at', reverse=True) %}
               <div class="review-item">
