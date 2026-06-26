@@ -26,5 +26,7 @@ website/static/uploads/*
 # Secret keys / Environment variables
 .env
 
+.claude/worktrees/
+
 # IDE specific files
 .vscode/
