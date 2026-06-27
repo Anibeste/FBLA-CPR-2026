@@ -19,7 +19,7 @@ Discover, review, and support local businesses in your community.
 - **Profile pages** — adapts based on account type
   - _Customer_: saved businesses, review history
   - _Business_: listing status, stats, deal manager, reviews received
-- **Admin panel** — verify businesses, manage users (suspend/restore), moderate reviews, and bulk-import businesses from JSON
+- **Admin panel** — verify businesses, manage users (suspend/restore), moderate reviews, and bulk-import businesses from JSON (binding listings and reviews to real owner/reviewer emails)
 
 ---
 

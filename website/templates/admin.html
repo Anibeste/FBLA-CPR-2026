@@ -393,7 +393,7 @@
     <h2><i data-lucide="package" class="icon" aria-hidden="true"></i> Bulk Business Import</h2>
     <div class="import-card">
       <div class="import-intro">
-        <p>Upload a <strong>.json</strong> file to import multiple businesses at once. Each business is approved immediately and given a stub owner account. Seed reviews can be included to pre-populate ratings.</p>
+        <p>Upload a <strong>.json</strong> file to import multiple businesses at once. Each business is approved immediately and bound to its <strong>owner's email</strong>. Owners and reviewers are matched to existing accounts by email, or created as claimable accounts (they take ownership via the forgot-password reset link). Seed reviews can be included to pre-populate ratings.</p>
         <a href="#import-schema" class="import-schema-toggle" id="schemaToggle">Show expected JSON format ▾</a>
       </div>
 
@@ -401,16 +401,24 @@
       <div id="import-schema" class="import-schema hidden">
         <pre><code>[
   {
-    "name":        "Acme Bakery",           <span class="schema-comment">// required</span>
-    "category":    "Food &amp; Drink",          <span class="schema-comment">// required — see valid values below</span>
-    "description": "Great sourdough.",      <span class="schema-comment">// optional</span>
-    "address":     "123 Main St, City, ST", <span class="schema-comment">// optional</span>
-    "phone":       "555-123-4567",          <span class="schema-comment">// optional</span>
-    "website":     "https://acme.com",      <span class="schema-comment">// optional</span>
-    "tags":        "bakery, bread, coffee", <span class="schema-comment">// optional; comma-separated</span>
-    "reviews": [                            <span class="schema-comment">// optional; seeds avg rating</span>
-      { "rating": 5, "body": "Amazing!" },
-      { "rating": 4, "body": "Really good." }
+    "name":             "Acme Bakery",       <span class="schema-comment">// required</span>
+    "category":         "Food &amp; Drink",      <span class="schema-comment">// required — see valid values below</span>
+    "owner_email":      "owner@acme.com",    <span class="schema-comment">// required; matched or created</span>
+    "owner_first_name": "Ada",               <span class="schema-comment">// required only for a new owner</span>
+    "owner_last_name":  "Lovelace",          <span class="schema-comment">// required only for a new owner</span>
+    "description":      "Great sourdough.",  <span class="schema-comment">// optional</span>
+    "address":          "123 Main St",       <span class="schema-comment">// optional</span>
+    "phone":            "555-123-4567",      <span class="schema-comment">// optional</span>
+    "website":          "https://acme.com",  <span class="schema-comment">// optional</span>
+    "tags":             "bakery, bread",     <span class="schema-comment">// optional; comma-separated</span>
+    "reviews": [                             <span class="schema-comment">// optional; seeds avg rating</span>
+      {
+        "rating":              5,            <span class="schema-comment">// required; 1-5</span>
+        "body":                "Amazing!",   <span class="schema-comment">// optional</span>
+        "reviewer_email":      "sam@x.com",  <span class="schema-comment">// required; matched or created</span>
+        "reviewer_first_name": "Sam",        <span class="schema-comment">// required only for a new reviewer</span>
+        "reviewer_last_name":  "Carter"      <span class="schema-comment">// required only for a new reviewer</span>
+      }
     ]
   }
 ]</code></pre>

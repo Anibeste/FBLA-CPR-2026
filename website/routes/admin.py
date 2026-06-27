@@ -191,30 +191,46 @@ def import_businesses():
     Expected JSON format — an array of business objects:
     [
       {
-        "name":        "Acme Bakery",          // required
-        "category":    "Food & Drink",          // required; must match a known category
-        "description": "Great sourdough.",      // optional
-        "address":     "123 Main St",           // optional
-        "phone":       "555-123-4567",          // optional
-        "website":     "https://acme.com",      // optional
-        "tags":        "bakery, bread, coffee", // optional; comma-separated
-        "reviews": [                            // optional; list of seed reviews
-          { "rating": 5, "body": "Amazing!" },
-          { "rating": 4, "body": "Really good." }
+        "name":              "Acme Bakery",          // required
+        "category":          "Food & Drink",         // required; must match a known category
+        "owner_email":       "owner@acme.com",       // required; real owner account
+        "owner_first_name":  "Ada",                  // required only when creating a new owner
+        "owner_last_name":   "Lovelace",             // required only when creating a new owner
+        "description":       "Great sourdough.",     // optional
+        "address":           "123 Main St",          // optional
+        "phone":             "555-123-4567",         // optional
+        "website":           "https://acme.com",     // optional
+        "tags":              "bakery, bread, coffee",// optional; comma-separated
+        "reviews": [                                 // optional; list of seed reviews
+          {
+            "rating":              5,                // required; 1-5
+            "body":                "Amazing!",       // optional
+            "reviewer_email":      "sam@example.com",// required; real reviewer account
+            "reviewer_first_name": "Sam",            // required only when creating a new reviewer
+            "reviewer_last_name":  "Carter"          // required only when creating a new reviewer
+          }
         ]
       },
       ...
     ]
 
     Behaviour:
-      - Each business gets its own auto-generated owner User account
-        (email: import_<slug>@bizboost.internal, not loginable).
-      - Businesses are set to 'approved' and owner marked verified immediately.
-      - Duplicate detection: if a Business with the same name (case-insensitive)
-        already exists it is skipped and reported.
-      - Reviews in the payload are attached to a shared sentinel customer account
-        (import_reviewer@bizboost.internal) so avg_rating is populated.
-      - Returns a JSON summary: { imported, skipped, errors, skipped_names }
+      - Owners and reviewers are resolved by email. If an account already exists
+        for that email it is reused; otherwise a new, claimable account is created
+        (password "!unusable", not loginable — the real person can take it over via
+        the forgot-password flow).
+      - 'owner_email' is required on every record. Owner/reviewer first & last names
+        are required only when the email does not match an existing account.
+      - Conflicts are skipped and reported, never mutated:
+          * owner email belongs to a non-business account              → business skipped
+          * owner email belongs to a user who already owns a business  → business skipped
+          * reviewer already has a review for that business            → review skipped
+      - Businesses are set to 'approved' and a newly created owner is verified.
+      - Duplicate detection: a Business with the same name (case-insensitive) that
+        already exists is skipped and reported.
+      - Returns a JSON summary:
+        { imported, skipped, errors, skipped_names, error_details,
+          reviews_imported, reviews_skipped }
     """
     if not current_user.is_admin:
         return jsonify({"error": "Admins only."}), 403
@@ -238,23 +254,34 @@ def import_businesses():
     # ── Valid categories (mirrors CATEGORIES constant) ──
     valid_categories = {c.lower(): c for c in CATEGORIES}
 
-    # ── Ensure a shared sentinel reviewer account exists ──
-    # All seed reviews are posted by this internal account so real customers
-    # aren't fabricated and the user table stays clean.
-    REVIEWER_EMAIL = "import_reviewer@bizboost.internal"
-    reviewer = User.query.filter_by(email=REVIEWER_EMAIL).first()
-    if not reviewer:
-        reviewer = User(
-            email=REVIEWER_EMAIL,
-            first_name="BizBoost",
-            last_name="Reviewer",
-            password="!unusable",  # cannot be used to log in
+    # ── Find-or-create a customer account by email, cached within this batch ──
+    # Returns (user, error_str_or_None). A new account is only created when the
+    # email is unknown *and* first/last name are supplied; otherwise the missing
+    # info is reported and no user is returned.
+    user_cache = {}  # email -> User (already flushed)
+
+    def get_or_create_customer(email, first, last):
+        if email in user_cache:
+            return user_cache[email], None
+        existing = User.query.filter_by(email=email).first()
+        if existing:
+            user_cache[email] = existing
+            return existing, None
+        if not first or not last:
+            return None, "missing reviewer_first_name/reviewer_last_name"
+        new_user = User(
+            email=email,
+            first_name=first,
+            last_name=last,
+            password="!unusable",  # not loginable; claimable via forgot-password
             account_type="customer",
             is_verified=True,
             is_active_acct=True,
         )
-        db.session.add(reviewer)
+        db.session.add(new_user)
         db.session.flush()
+        user_cache[email] = new_user
+        return new_user, None
 
     # ── Build a set of existing business names (lowercase) for dupe detection ──
     existing_names = {
@@ -265,6 +292,8 @@ def import_businesses():
     imported = 0
     skipped = 0
     errors = 0
+    reviews_imported = 0
+    reviews_skipped = 0
     skipped_names = []
     error_details = []
 
@@ -286,27 +315,53 @@ def import_businesses():
             skipped_names.append(name)
             continue
 
-        # Category normalisation — accept loose casing
-        raw_cat = (rec.get("category") or "Other").strip()
-        category = valid_categories.get(raw_cat.lower(), "Other")
+        # ── Resolve the owner account (required, by email) ──
+        owner_email = (rec.get("owner_email") or "").strip().lower()
+        if not owner_email:
+            errors += 1
+            error_details.append(f"{name}: missing 'owner_email', skipped.")
+            continue
 
-        # ── Create a stub owner User for this business ──
-        # Email is deterministic so re-running the import won't create dupes.
-        slug = "".join(c if c.isalnum() else "_" for c in name.lower())[:40]
-        owner_email = f"import_{slug}@bizboost.internal"
         owner = User.query.filter_by(email=owner_email).first()
-        if not owner:
+        if owner:
+            if owner.account_type != "business":
+                errors += 1
+                error_details.append(
+                    f"{name}: owner email {owner_email} belongs to a "
+                    f"non-business account, skipped."
+                )
+                continue
+            if owner.business is not None:
+                errors += 1
+                error_details.append(
+                    f"{name}: owner {owner_email} already owns a business, skipped."
+                )
+                continue
+        else:
+            owner_first = (rec.get("owner_first_name") or "").strip()
+            owner_last = (rec.get("owner_last_name") or "").strip()
+            if not owner_first or not owner_last:
+                errors += 1
+                error_details.append(
+                    f"{name}: owner_email {owner_email} is new but "
+                    f"owner_first_name/owner_last_name are missing, skipped."
+                )
+                continue
             owner = User(
                 email=owner_email,
-                first_name=name,
-                last_name="Business",
-                password="!unusable",
+                first_name=owner_first,
+                last_name=owner_last,
+                password="!unusable",  # not loginable; claimable via forgot-password
                 account_type="business",
                 is_verified=True,
                 is_active_acct=True,
             )
             db.session.add(owner)
             db.session.flush()
+
+        # Category normalisation — accept loose casing
+        raw_cat = (rec.get("category") or "Other").strip()
+        category = valid_categories.get(raw_cat.lower(), "Other")
 
         # ── Create Business record ──
         biz = Business(
@@ -328,13 +383,52 @@ def import_businesses():
         if isinstance(seed_reviews, list):
             for rv in seed_reviews:
                 if not isinstance(rv, dict):
+                    reviews_skipped += 1
                     continue
                 try:
                     rating = int(rv.get("rating", 0))
                 except (TypeError, ValueError):
+                    reviews_skipped += 1
                     continue
                 if rating < 1 or rating > 5:
+                    reviews_skipped += 1
+                    error_details.append(
+                        f"{name}: review with invalid rating skipped."
+                    )
                     continue
+
+                reviewer_email = (rv.get("reviewer_email") or "").strip().lower()
+                if not reviewer_email:
+                    reviews_skipped += 1
+                    error_details.append(
+                        f"{name}: review missing 'reviewer_email', skipped."
+                    )
+                    continue
+
+                reviewer, err = get_or_create_customer(
+                    reviewer_email,
+                    (rv.get("reviewer_first_name") or "").strip(),
+                    (rv.get("reviewer_last_name") or "").strip(),
+                )
+                if reviewer is None:
+                    reviews_skipped += 1
+                    error_details.append(
+                        f"{name}: review for {reviewer_email} skipped ({err})."
+                    )
+                    continue
+
+                # Honour the one-review-per-user-per-business rule
+                already = Review.query.filter_by(
+                    business_id=biz.id, user_id=reviewer.id
+                ).first()
+                if already:
+                    reviews_skipped += 1
+                    error_details.append(
+                        f"{name}: {reviewer_email} already reviewed this "
+                        f"business, review skipped."
+                    )
+                    continue
+
                 body = (rv.get("body") or "").strip()[:1000]
                 db.session.add(
                     Review(
@@ -344,6 +438,8 @@ def import_businesses():
                         body=body or None,
                     )
                 )
+                db.session.flush()  # so the dup-check sees it within the batch
+                reviews_imported += 1
 
         existing_names.add(name.lower())  # prevent intra-batch dupes
         imported += 1
@@ -361,5 +457,7 @@ def import_businesses():
             "errors": errors,
             "skipped_names": skipped_names,
             "error_details": error_details,
+            "reviews_imported": reviews_imported,
+            "reviews_skipped": reviews_skipped,
         }
     )
