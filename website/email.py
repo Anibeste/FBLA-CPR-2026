@@ -31,9 +31,10 @@ def _build_reset_html(reset_url: str) -> str:
      <strong>1 hour</strong>.</p>
   <p style="text-align:center;margin:2rem 0;">
     <a href="{reset_url}"
-       style="background:#6c4cf1;color:#fff;text-decoration:none;
-              padding:0.75rem 1.5rem;border-radius:8px;display:inline-block;
-              font-weight:600;">Reset Password</a>
+       style="background:#f59e0b;color:#0f1b2d;text-decoration:none;
+              padding:10px 22px;border-radius:8px;display:inline-block;
+              font-family:'Helvetica Neue',Arial,sans-serif;font-weight:700;
+              font-size:0.9rem;letter-spacing:0.01em;">Reset Password</a>
   </p>
   <p>If the button doesn't work, copy and paste this URL into your browser:</p>
   <p style="word-break:break-all;color:#6c4cf1;">{reset_url}</p>
