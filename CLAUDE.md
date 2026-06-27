@@ -74,3 +74,5 @@ locally without Resend.
 
 ### Persistent data
 The SQLite database and uploads both live under `instance/` (git-ignored). When deploying with Docker, mount `instance/` as a volume to persist data across redeploys.
+
+### Do not commit or merge worktrees unless explicitly instructed to.
