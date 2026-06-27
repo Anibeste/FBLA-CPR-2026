@@ -217,8 +217,8 @@ Businesses{% endblock %} {% block content %}
   <div class="listings-header">
     <div class="header-top">
       <h2>
-        {% if q or category or rating_min or rating_max or saved%} Results{% if q %} for "<strong>{{ q }}</strong>"{%
-        endif %}{% if category %} in <strong>{{ category }}</strong>{% endif %}{% if saved %} in <strong>Saved Businesses</strong>{% endif %} {%
+        {% if ((q or category or rating_min or rating_max or saved) and not (q=="" and category=="" and rating_min=="1" and rating_max=="5" and saved=="")) %} Results{% if q %} for "<strong>{{ q }}</strong>"{%
+        endif %}{% if category %} in <strong>{{ category }}</strong>{% endif %}{% if saved=="true" %} in <strong>Saved Businesses</strong>{% elif saved=="false" %} in <strong>Unsaved Businesses</strong>{% endif %} {%
         else %} All Businesses {% endif %}
         <span class="count-badge">{{ business_total }}</span>
       </h2>

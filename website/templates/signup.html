@@ -2,7 +2,8 @@
 {% block title %}Create Account — BizBoost{% endblock %}
 
 {% block head %}
-  <script src="https://js.hcaptcha.com/1/api.js" async defer></script>
+  <script src="https://js.hcaptcha.com/1/api.js" async defer
+          onerror="window.__hcaptchaFailed = true;"></script>
 {% endblock %}
 
 {% block content %}
@@ -74,6 +75,21 @@
       <!-- hCaptcha widget -->
       <div class="form-group captcha-wrap">
         <div class="h-captcha" data-sitekey="{{ site_key }}"></div>
+
+        <!-- Offline fallback: revealed by JS only if hCaptcha fails to load -->
+        <div id="captcha-fallback" class="captcha-fallback" hidden>
+          <button type="button" class="cf-box" id="cfBox" role="checkbox" aria-checked="false">
+            <span class="cf-check">
+              <span class="cf-spinner" aria-hidden="true"></span>
+              <svg class="cf-tick" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 13l4 4L19 7"/>
+              </svg>
+            </span>
+            <span class="cf-text">I'm not a robot</span>
+            <span class="cf-brand"><i data-lucide="shield-check" class="icon" aria-hidden="true"></i> BizBoost</span>
+          </button>
+        </div>
+
         <p class="captcha-note">Complete the CAPTCHA to verify you're human.</p>
       </div>
 
@@ -102,5 +118,58 @@
       }
     });
   });
+
+  // ── Offline CAPTCHA fallback ─────────────────────────────────────────────
+  // If hCaptcha's script can't load (no/unreliable network), swap in a dummy
+  // "I'm not a robot" step so signup still works at the venue. The server's
+  // verify_captcha() fails open on network errors, so any non-empty
+  // h-captcha-response token is accepted while offline.
+  (function () {
+    const fallback = document.getElementById('captcha-fallback');
+    const realBox  = document.querySelector('.h-captcha');
+    const form     = document.getElementById('signup-form');
+    if (!fallback || !form) return;
+
+    function showFallback() {
+      if (!fallback.hidden) return;        // already shown
+      if (realBox) realBox.style.display = 'none';
+      fallback.hidden = false;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function maybeShowFallback() {
+      // hCaptcha defines window.hcaptcha once api.js loads successfully.
+      if (window.__hcaptchaFailed || typeof window.hcaptcha === 'undefined') {
+        showFallback();
+      }
+    }
+
+    // Immediate check if the script already errored; otherwise give the async
+    // script a few seconds to load before falling back.
+    if (window.__hcaptchaFailed) {
+      showFallback();
+    } else {
+      setTimeout(maybeShowFallback, 2500);
+    }
+
+    // Dummy verification interaction: spinner → checkmark, then inject token.
+    const cfBox = document.getElementById('cfBox');
+    if (cfBox) {
+      cfBox.addEventListener('click', () => {
+        if (cfBox.classList.contains('verified') || cfBox.classList.contains('loading')) return;
+        cfBox.classList.add('loading');
+        setTimeout(() => {
+          cfBox.classList.remove('loading');
+          cfBox.classList.add('verified');
+          cfBox.setAttribute('aria-checked', 'true');
+          const token = document.createElement('input');
+          token.type  = 'hidden';
+          token.name  = 'h-captcha-response';
+          token.value = 'offline-verified-' + Date.now();
+          form.appendChild(token);
+        }, 900);
+      });
+    }
+  })();
 </script>
 {% endblock %}

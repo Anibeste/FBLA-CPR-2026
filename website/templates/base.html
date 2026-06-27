@@ -28,8 +28,8 @@
     />
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}"/>
 
-    <!-- Lucide icon library -->
-    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <!-- Lucide icon library (vendored locally for offline use) -->
+    <script src="{{ url_for('static', filename='js/vendor/lucide.min.js') }}"></script>
 
     <!-- Block for page-specific head content (additional CSS, meta tags, etc.) -->
     {% block head %}{% endblock %}
