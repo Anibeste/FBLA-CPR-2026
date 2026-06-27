@@ -2332,7 +2332,7 @@ main {
   box-shadow: var(--shadow);
 }
 .admin-stat-num {
-  font-family: "Syne", sans-serif;
+  font-family: "DM Sans", sans-serif;
   font-size: 2.4rem;
   font-weight: 800;
   color: var(--amber-dk);
