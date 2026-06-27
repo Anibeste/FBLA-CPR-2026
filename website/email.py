@@ -20,6 +20,15 @@ import requests
 RESEND_API_URL = "https://api.resend.com/emails"
 DEFAULT_FROM = "BizBoost <bizboost_noreply@wiz7.dev>"
 
+# ── DEMO ONLY ─────────────────────────────────────────────────────────────────
+# Remove this block (and the check below) before going to production.
+_DEMO_ALLOWLIST = {
+    "vedantd334@gmail.com",
+    "vedantdhingra7@gmail.com",
+    "manasteeg@gmail.com",
+}
+# ──────────────────────────────────────────────────────────────────────────────
+
 
 def _build_reset_html(reset_url: str) -> str:
     """Return the HTML body for a password-reset email."""
@@ -56,13 +65,19 @@ def send_password_reset_email(to_email: str, reset_url: str) -> bool:
     api_key = os.getenv("RESEND_API_KEY", "").strip()
     mail_from = os.getenv("MAIL_FROM", DEFAULT_FROM)
 
-    # Dev fallback: no API key configured -> print the link instead of emailing.
+    # DEMO ONLY: always print the reset link to the console for every request.
+    # Remove this block before going to production.
+    print("\n" + "=" * 70)
+    print(f"[DEMO] Reset link for {to_email}:")
+    print(f"       {reset_url}")
+    print("=" * 70 + "\n")
+
+    # DEMO ONLY: skip real delivery for addresses outside the allowlist.
+    if to_email not in _DEMO_ALLOWLIST:
+        return True
+
+    # Dev fallback: no API key configured -> console print is sufficient.
     if not api_key:
-        print("\n" + "=" * 70)
-        print("[DEV] RESEND_API_KEY not set — password reset email not sent.")
-        print(f"[DEV] Reset link for {to_email}:")
-        print(f"      {reset_url}")
-        print("=" * 70 + "\n")
         return True
 
     try:
@@ -85,11 +100,4 @@ def send_password_reset_email(to_email: str, reset_url: str) -> bool:
             return False
         return True
     except Exception:
-        # Network/timeout error: fall back to console output so the flow stays
-        # testable even when Resend is unreachable (e.g. offline dev environment).
-        print("\n" + "=" * 70)
-        print("[DEV] Resend unreachable — password reset email not sent.")
-        print(f"[DEV] Reset link for {to_email}:")
-        print(f"      {reset_url}")
-        print("=" * 70 + "\n")
         return True
