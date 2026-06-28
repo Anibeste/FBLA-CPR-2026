@@ -1,7 +1,10 @@
+{# Inherit baseline layout configurations and core structures from the master template #}
 {% extends "base.html" %}
+{# Set browser document header title tracking for the analytics route #}
 {% block title %}Analysis Report — BizBoost{% endblock %}
 
 {% block head %}
+{# Inject vendor compilation chart engines to drive client-side canvas data renders #}
 <script src="{{ url_for('static', filename='js/vendor/chart.umd.min.js') }}"></script>
 <style>
   /* ── Report page tokens ── */
@@ -493,7 +496,7 @@
   .rep-none-selected-icon .icon { width: 2.5rem; height: 2.5rem; }
   .rep-none-selected h3 { font-family: 'Syne', sans-serif; font-size: 1.1rem; margin-bottom: 8px; color: var(--rep-ink); }
 
-  /* ── Print ── */
+  /* ── Print overrides ── */
   @media print {
     .site-header, .site-footer, .rep-actions, .rep-customize-panel, #ai-widget-root, .ai-widget-wrapper { display: none !important; }
     .rep-masthead { background: #0f1b2d !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -502,13 +505,13 @@
     .rep-chart-row, .rep-rank-grid { grid-template-columns: 1fr 1fr; }
   }
 
-  /* ── Responsive ── */
+  /* ── Responsive breakpoints ── */
   @media (max-width: 900px) {
     .rep-kpi-grid { grid-template-columns: repeat(3, 1fr); }
     .rep-chart-row, .rep-rank-grid { grid-template-columns: 1fr; }
   }
   @media (max-width: 560px) {
-    .rep-kpi-grid { grid-template-columns: 1fr 1fr; }
+    .rep-kpi-grid { grid-template-columns: repeat(2, 1fr); }
     .rep-masthead { padding: 36px 20px 32px; }
   }
 </style>
@@ -517,10 +520,12 @@
 {% block content %}
 <div class="report-page">
 
-  <!-- ── Masthead ── -->
+  <!-- ── Masthead Banner ── -->
   <div class="rep-masthead">
     <div class="rep-masthead-inner">
       <div class="rep-eyebrow"><i data-lucide="zap" class="icon" aria-hidden="true"></i> BizBoost · Business Intelligence</div>
+      
+      <!-- Conditionally toggle report title variation depending on active parameter constraints -->
       <h1>
         {% if q or category or rating_min or rating_max or saved %}
           Filtered <span>Analysis Report</span>
@@ -533,7 +538,7 @@
         {{ total_businesses }} business{% if total_businesses != 1 %}es{% endif %} in scope
       </p>
 
-      <!-- Active filter chips -->
+      <!-- Active Filter Visualization Chips[cite: 11] -->
       <div class="rep-filter-chips">
         {% if q %}
           <span class="rep-chip active">Search: "{{ q }}"</span>
@@ -555,6 +560,7 @@
         {% endif %}
       </div>
 
+      <!-- Action Control Toolbar[cite: 11] -->
       <div class="rep-actions">
         <button type="button" class="rep-btn rep-btn-customize" id="repCustomizeToggle">
           <i data-lucide="settings" class="icon" aria-hidden="true"></i> Customize Report
@@ -567,7 +573,7 @@
         </button>
       </div>
 
-      <!-- ── Customize panel ── -->
+      <!-- ── Section Customization Panel Form ── -->
       <form
         id="repCustomizeForm"
         class="rep-customize-panel"
@@ -575,6 +581,7 @@
         method="GET"
         action="{{ url_for('views.report') }}"
       >
+        {# Inject hidden tracking fields to preserve the active filter context during customization[cite: 11] #}
         <input type="hidden" name="q" value="{{ q }}">
         <input type="hidden" name="category" value="{{ category }}">
         <input type="hidden" name="sort" value="{{ sort }}">
@@ -615,16 +622,16 @@
 
   <div class="rep-body">
 
+    {# Fallback 1: Handle scenarios matching zero target rows[cite: 11] #}
     {% if total_businesses == 0 %}
-    <!-- Empty state -->
     <div class="rep-empty">
       <div class="rep-empty-icon"><i data-lucide="search" class="icon" aria-hidden="true"></i></div>
       <h3>No businesses match your filters</h3>
       <p>Try adjusting your search or <a href="{{ url_for('views.report') }}">view the full report</a>.</p>
     </div>
 
+    {# Fallback 2: Handle scenarios where all display configuration options are deselected[cite: 11] #}
     {% elif not (show_kpi or show_charts or show_cat_table or show_rankings or show_cat_chart) %}
-    <!-- No sections selected -->
     <div class="rep-none-selected">
       <div class="rep-none-selected-icon"><i data-lucide="settings" class="icon" aria-hidden="true"></i></div>
       <h3>No sections selected</h3>
@@ -633,7 +640,7 @@
 
     {% else %}
 
-    <!-- ── 01 · Snapshot ── -->
+    <!-- ── 01 · Snapshot Metric Cards Grid ── -->
     {% if show_kpi %}
     <div class="rep-section">
       <div class="rep-section-label">
@@ -671,7 +678,7 @@
     </div>
     {% endif %}
 
-    <!-- ── 02 · Rating & Category Charts ── -->
+    <!-- ── 02 · Distributions & Data Visualization Charts ── -->
     {% if show_charts %}
     <div class="rep-section">
       <div class="rep-section-label">
@@ -681,13 +688,14 @@
       </div>
       <div class="rep-chart-row">
 
-        <!-- Rating distribution (horizontal bar breakdown) -->
+        <!-- Rating distribution (calculated horizontal CSS layout bars)[cite: 11] -->
         <div class="rep-chart-card">
           <h3>Rating Distribution</h3>
           {% set total_r = rating_dist_list | sum %}
           <div class="rep-rating-bars">
             {% set stars = [('5★', five_star, 's5'), ('4★', four_star, 's4'), ('3★', three_star, 's3'), ('2★', two_star, 's2'), ('1★', one_star, 's1')] %}
             {% for label, count, cls in stars %}
+            {# Compute the percentage weight safely avoiding divide-by-zero errors[cite: 11] #}
             {% set pct = ((count / total_r * 100) | round(1)) if total_r > 0 else 0 %}
             <div class="rep-rbar-row">
               <span class="rep-rbar-label">{{ label }}</span>
@@ -703,7 +711,7 @@
           {% endif %}
         </div>
 
-        <!-- Category share (doughnut via Chart.js) -->
+        <!-- Category share placeholder container rendering Chart.js canvas[cite: 11] -->
         <div class="rep-chart-card">
           <h3>Business by Category</h3>
           <div class="rep-chart-wrap">
@@ -715,7 +723,7 @@
     </div>
     {% endif %}
 
-    <!-- ── 03 · Category Breakdown Table ── -->
+    <!-- ── 03 · Category Performance Breakdown Matrix ── -->
     {% if cat_labels and show_cat_table %}
     <div class="rep-section">
       <div class="rep-section-label">
@@ -737,6 +745,7 @@
             </tr>
           </thead>
           <tbody>
+            {# Iterate sequentially across categorical dimensions passed from backend payloads[cite: 11] #}
             {% for i in range(cat_labels | length) %}
             {% set pct = ((cat_values[i] / total_businesses * 100) | round(1)) if total_businesses > 0 else 0 %}
             <tr>
@@ -765,7 +774,7 @@
     </div>
     {% endif %}
 
-    <!-- ── 04 · Rankings ── -->
+    <!-- ── 04 · Competitive Analysis Ranking Leaderboards ── -->
     {% if show_rankings %}
     <div class="rep-section">
       <div class="rep-section-label">
@@ -775,7 +784,7 @@
       </div>
       <div class="rep-rank-grid">
 
-        <!-- Top rated -->
+        <!-- Highest Rated Business Records Segment[cite: 11] -->
         <div class="rep-rank-card">
           <div class="rep-rank-head">
             <span class="rep-icon"><i data-lucide="star" class="icon" aria-hidden="true"></i></span>
@@ -797,7 +806,7 @@
           {% endif %}
         </div>
 
-        <!-- Most reviewed -->
+        <!-- Most Reviewed Business Records Segment[cite: 11] -->
         <div class="rep-rank-card">
           <div class="rep-rank-head">
             <span class="rep-icon"><i data-lucide="message-circle" class="icon" aria-hidden="true"></i></span>
@@ -819,7 +828,7 @@
           {% endif %}
         </div>
 
-        <!-- Most saved -->
+        <!-- Most Saved Business Records Segment[cite: 11] -->
         <div class="rep-rank-card">
           <div class="rep-rank-head">
             <span class="rep-icon"><i data-lucide="heart" class="icon icon-heart-filled" aria-hidden="true"></i></span>
@@ -841,7 +850,7 @@
           {% endif %}
         </div>
 
-        <!-- Most deals -->
+        <!-- Most Active Marketing Coupons Segment[cite: 11] -->
         <div class="rep-rank-card">
           <div class="rep-rank-head">
             <span class="rep-icon"><i data-lucide="tag" class="icon" aria-hidden="true"></i></span>
@@ -869,7 +878,7 @@
     </div>
     {% endif %}
 
-    <!-- ── 05 · Category Avg Rating Bar Chart ── -->
+    <!-- ── 05 · Category Average Rating Comparison Bar Chart ── -->
     {% if cat_labels | length > 1 and show_cat_chart %}
     <div class="rep-section">
       <div class="rep-section-label">
@@ -886,19 +895,20 @@
     </div>
     {% endif %}
 
-    {% endif %}{# end if total_businesses > 0 #}
-  </div>{# end rep-body #}
+    {% endif %}{# end logical safety block checking for non-empty matching row scopes[cite: 11] #}
+  </div>{# end rep-body wrapper block #}
 </div>
 
 <script>
 (function() {
-  // ── Colour palette for charts ──
+  // Global dashboard visualization palette mapping identifiers[cite: 11]
   const PALETTE = [
     '#f59e0b','#3b82f6','#10b981','#ef4444','#8b5cf6',
     '#f97316','#06b6d4','#ec4899','#84cc16','#64748b'
   ];
 
-  // ── Category doughnut ──
+  // ── Doughnut Distribution Data Marshalling & Ingestion ──
+  // Clean context data structures passed directly from server engines into secure JSON arrays[cite: 11]
   const catLabels = {{ cat_labels | tojson }};
   const catValues = {{ cat_values | tojson }};
 
@@ -943,7 +953,7 @@
     }
   }
 
-  // ── Category avg rating bar chart ──
+  // ── Average Cross-Category Bar Chart Data Ingestion ──
   const catAvgList = {{ cat_avg_list | tojson }};
 
   if (catLabels.length > 1) {
@@ -1000,7 +1010,7 @@
 
 <script>
 (function() {
-  // ── Customize Report panel: toggle, localStorage prefill, save on submit ──
+  // ── Client LocalStorage Preference States Management ──
   const STORAGE_KEY = "bizboost-report-section-prefs";
   const toggleBtn = document.getElementById("repCustomizeToggle");
   const panel = document.getElementById("repCustomizeForm");
@@ -1008,9 +1018,7 @@
 
   if (!toggleBtn || !panel) return;
 
-  // Pre-fill checkboxes from localStorage on first paint, but only when this
-  // page load was NOT itself a customized request — i.e. don't override
-  // what the server just rendered if the URL already specifies show_* values.
+  // Intercept the initial client load event to hydrate checkbox states via the browser cache[cite: 11]
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.get("customized") !== "1") {
     try {
@@ -1023,10 +1031,11 @@
         });
       }
     } catch (e) {
-      // Ignore malformed/unavailable storage.
+      // Ignore storage failures safely
     }
   }
 
+  // Handle panel configuration visibility toggle interactions[cite: 11]
   toggleBtn.addEventListener("click", () => {
     const willShow = panel.hidden;
     panel.hidden = !panel.hidden;
@@ -1038,8 +1047,8 @@
     toggleBtn.classList.remove("is-active");
   });
 
+  // Capture user submission changes to store layout options locally[cite: 11]
   panel.addEventListener("submit", () => {
-    // Save current checkbox state so it's remembered for next visit.
     const prefs = {};
     panel.querySelectorAll('input[type="checkbox"]').forEach((box) => {
       prefs[box.name] = box.checked;
@@ -1047,7 +1056,7 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
     } catch (e) {
-      // Ignore storage failures; the form still submits normally.
+      // Ignore storage failures safely; processing workflows proceed unchanged[cite: 11]
     }
   });
 })();

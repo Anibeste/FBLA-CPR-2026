@@ -1,4 +1,6 @@
+{# Inherit global dashboard layouts from the base template #}
 {% extends "base.html" %}
+{# Establish page context within browser document tabs #}
 {% block title %}Edit Business — BizBoost{% endblock %}
 
 {% block content %}
@@ -7,6 +9,7 @@
     <h1>Edit Your Business Listing</h1>
     <p class="auth-sub">Keep your information up to date to attract more customers.</p>
 
+    <!-- Multipart payload wrapper configuration allowing absolute binary processing for file uploads -->
     <form action="{{ url_for('views.edit_business') }}" method="POST" enctype="multipart/form-data">
 
       <div class="form-group">
@@ -17,6 +20,7 @@
       <div class="form-group">
         <label for="category">Category *</label>
         <select id="category" name="category" required>
+          {# Iterate through default valid classification collection maps #}
           {% for cat in categories %}
             <option value="{{ cat }}" {% if biz.category == cat %}selected{% endif %}>{{ cat }}</option>
           {% endfor %}
@@ -26,6 +30,7 @@
       <div class="form-group">
         <label for="description">Description</label>
         <textarea id="description" name="description" rows="4" maxlength="1000" placeholder="Tell customers what makes your business special…">{{ biz.description or '' }}</textarea>
+        <!-- Accessibility target for script text-length counters -->
         <div class="char-counter" id="description-count" aria-live="polite"></div>
       </div>
 
@@ -36,8 +41,10 @@
         </div>
         <div class="form-group">
           <label for="phone">Phone</label>
+          <!-- Display node masked via script logic for clean human readability -->
           <input type="tel" id="phone" autocomplete="tel" placeholder="(555) 123-4567"
                  value="{{ biz.phone or '' }}" maxlength="14">
+          <!-- Hidden form target containing sanitized numeric digit representations for model schema validation -->
           <input type="hidden" name="phone" id="phone-raw" value="{{ biz.phone or '' }}">
         </div>
       </div>
@@ -54,6 +61,7 @@
 
       <div class="form-group">
         <label for="logo">Logo / Photo</label>
+        {# Evaluate and present asset router references if an active media entry exists #}
         {% if biz.logo_url %}
           <div class="current-logo">
             <img src="{{ url_for('views.uploaded_file', filename=biz.logo_url) }}" alt="Current logo">
@@ -71,24 +79,30 @@
   </div>
 </div>
 {% endblock %}
+
 {% block scripts %}
 <script>
+  // ── Textarea Proximity Constraint Engine ───────────────────────
   const ta = document.getElementById("description");
   const counter = document.getElementById("description-count");
   const MAX = 1000;
+  
   const update = () => {
     counter.textContent = `${ta.value.length} / ${MAX}`;
+    // Toggle warning states visually if text footprint falls within 100 characters of total capacity
     counter.classList.toggle("char-counter-warn", MAX - ta.value.length <= 100);
   };
   ta.addEventListener("input", update);
   update();
 
-  // Phone formatter
+  // ── Phone Input Value Normalization and Formatting Mask ────────
   const phoneDisplay = document.getElementById("phone");
   const phoneRaw = document.getElementById("phone-raw");
 
+  // Strip all non-digit expressions from layout input values
   const digitsOnly = (s) => s.replace(/\D/g, "").slice(0, 10);
 
+  // Apply conditional sub-string slicing blocks to compile standard structural telephone formatting
   const formatPhone = (digits) => {
     if (digits.length === 0) return "";
     if (digits.length <= 3) return `(${digits}`;
@@ -99,11 +113,11 @@
   phoneDisplay.addEventListener("input", () => {
     const digits = digitsOnly(phoneDisplay.value);
     const formatted = formatPhone(digits);
-    phoneDisplay.value = formatted;
-    phoneRaw.value = digits;
+    phoneDisplay.value = formatted; // Set user visible value
+    phoneRaw.value = digits;        // Synchronize structural model payload
   });
 
-  // Format the pre-filled value on load
+  // IIFE to clean and mask database output metrics on core page assembly load initialization
   (() => {
     const digits = digitsOnly(phoneDisplay.value);
     phoneDisplay.value = formatPhone(digits);

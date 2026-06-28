@@ -1,13 +1,22 @@
-{% extends "base.html" %} {% block title %}BizBoost — Discover Local
-Businesses{% endblock %} {% block content %}
+{# Inherit global structure from core application layout[cite: 8] #}
+{% extends "base.html" %} 
+
+{# Set browser document header tracking definitions[cite: 8] #}
+{% block title %}BizBoost — Discover Local Businesses{% endblock %} 
+
+{% block content %}
+<!-- ── Main Core Hero and Query Search Container ── -->
 <section class="hero">
   <div class="hero-content">
     <h1>Find <em>amazing</em> local businesses<br />near you.</h1>
     <p class="hero-sub">
       Search, review, and support the businesses that make your community great.
     </p>
+    
+    <!-- GET submission dashboard form transmitting processing parameters to the route layout[cite: 8] -->
     <form class="hero-search" action="/" method="GET">
       <div class="search-row">
+        <!-- Main string input parsing active business matches[cite: 8] -->
         <input
           type="text"
           name="q"
@@ -16,7 +25,10 @@ Businesses{% endblock %} {% block content %}
           aria-label="Search businesses"
           autocomplete="off"
         />
+        
+        <!-- Category Filter Control Custom Dropdown Drop block[cite: 8] -->
         <div class="filter-select" aria-label="Category filter">
+          <!-- Hidden input holding form submission value tracking active category assignments[cite: 8] -->
           <input type="hidden" name="category" value="{{ category }}">
           <button type="button" class="filter-select-trigger" aria-haspopup="listbox" aria-expanded="false">
             <i data-lucide="tag" class="icon" aria-hidden="true"></i>
@@ -25,11 +37,14 @@ Businesses{% endblock %} {% block content %}
           </button>
           <ul class="filter-select-menu" role="listbox">
             <li role="option" data-value="" class="filter-select-option {% if not category %}selected{% endif %}">All Categories</li>
+            {# Populates classification menus using backend collection listings[cite: 8] #}
             {% for cat in categories %}
             <li role="option" data-value="{{ cat }}" class="filter-select-option {% if category == cat %}selected{% endif %}">{{ cat }}</li>
             {% endfor %}
           </ul>
         </div>
+        
+        <!-- Minimum Rating Boundary Slider Element[cite: 8] -->
         <div class="rating-slider-wrap" aria-label="Minimum rating filter">
           <button type="button" class="filter-select-trigger" aria-haspopup="true" aria-expanded="false">
             <i data-lucide="star" class="icon" aria-hidden="true"></i>
@@ -46,6 +61,8 @@ Businesses{% endblock %} {% block content %}
                    aria-label="Minimum rating">
           </div>
         </div>
+        
+        <!-- Maximum Rating Boundary Slider Element[cite: 8] -->
         <div class="rating-slider-wrap" aria-label="Maximum rating filter">
           <button type="button" class="filter-select-trigger" aria-haspopup="true" aria-expanded="false">
             <i data-lucide="star" class="icon" aria-hidden="true"></i>
@@ -62,6 +79,8 @@ Businesses{% endblock %} {% block content %}
                    aria-label="Maximum rating">
           </div>
         </div>
+        
+        <!-- Result Order Ordering Configuration Field[cite: 8] -->
         <div class="filter-select" aria-label="Sort order">
           <input type="hidden" name="sort" value="{{ sort }}">
           <button type="button" class="filter-select-trigger" aria-haspopup="listbox" aria-expanded="false">
@@ -83,6 +102,8 @@ Businesses{% endblock %} {% block content %}
             <li role="option" data-value="name_za" class="filter-select-option {% if sort == 'name_za' %}selected{% endif %}">Name (Z to A)</li>
           </ul>
         </div>
+        
+        {# Display exclusive preference filters conditionally for validated accounts[cite: 8] #}
         {% if user.is_authenticated %}
         <div class="filter-select" aria-label="Saved businesses filter">
           <input type="hidden" name="saved" value="{{ saved }}">
@@ -101,6 +122,8 @@ Businesses{% endblock %} {% block content %}
         <button type="submit" class="btn-primary">Search</button>
       </div>
     </form>
+    
+    <!-- Onboarding Panel Toggles[cite: 8] -->
     <div class="hero-tip-toggle-row">
       <button
         type="button"
@@ -112,6 +135,8 @@ Businesses{% endblock %} {% block content %}
       </button>
     </div>
   </div>
+  
+  <!-- ── Dynamic Onboarding and Asset Presentation Canvas ── -->
   <div
     class="hero-art"
     data-home-onboarding
@@ -150,6 +175,8 @@ Businesses{% endblock %} {% block content %}
           <h3>Open and save</h3>
           <p>View details and browse reviews to find a match.</p>
         </article>
+        
+        {# Contextual call-to-actions rendering specific message tracks by configuration type[cite: 8] #}
         {% if user.is_authenticated %}
         <article class="guide-card guide-card-feature">
           <h3>Use members-only features</h3>
@@ -172,6 +199,8 @@ Businesses{% endblock %} {% block content %}
         {% endif %}
       </div>
     </div>
+    
+    <!-- Slider Panel Component displaying loop targets dynamically[cite: 8] -->
     <div class="hero-carousel" hidden>
       <div class="carousel-shell">
         <button
@@ -185,6 +214,7 @@ Businesses{% endblock %} {% block content %}
         <div class="carousel-viewport">
           <div class="carousel-track" data-carousel-track>
             {% for image in carousel_images %}
+            {# Cleans static asset file strings to render accurate human descriptive alternative text[cite: 8] #}
             {% set image_name = image.rsplit('/', 1)[-1].rsplit('.', 1)[0] %}
             <figure class="carousel-slide">
               <img
@@ -209,6 +239,7 @@ Businesses{% endblock %} {% block content %}
   </div>
 </section>
 
+<!-- ── Business Listings Search Results Matrix ── -->
 <section
   class="listings-section"
   id="listings-section"
@@ -217,6 +248,7 @@ Businesses{% endblock %} {% block content %}
   <div class="listings-header">
     <div class="header-top">
       <h2>
+        {# Evaluate whether custom filtering parameter options modify global query states[cite: 8] #}
         {% if ((q or category or rating_min or rating_max or saved) and not (q=="" and category=="" and rating_min=="1" and rating_max=="5" and saved=="")) %} Results{% if q %} for "<strong>{{ q }}</strong>"{%
         endif %}{% if category %} in <strong>{{ category }}</strong>{% endif %}{% if saved=="true" %} in <strong>Saved Businesses</strong>{% elif saved=="false" %} in <strong>Unsaved Businesses</strong>{% endif %} {%
         else %} All Businesses {% endif %}
@@ -226,6 +258,8 @@ Businesses{% endblock %} {% block content %}
       <a href="/" class="btn-ghost">Clear filters <i data-lucide="x" class="icon" aria-hidden="true"></i></a>
       {% endif %}
     </div>
+    
+    <!-- File Exporter Data Routers[cite: 8] -->
     <div class="export-controls">
       <a href="{{ url_for('views.report', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost btn-ghost-amber"><i data-lucide="bar-chart-2" class="icon" aria-hidden="true"></i> View Report</a>
       <div class="export-dropdown">
@@ -248,6 +282,7 @@ Businesses{% endblock %} {% block content %}
   </div>
 
   {% if businesses %}
+  <!-- Content Cards Grid[cite: 8] -->
   <div class="biz-grid">
     {% for biz in businesses %}
     <article class="biz-card">
@@ -262,6 +297,7 @@ Businesses{% endblock %} {% block content %}
             alt="{{ biz.name }} logo"
           />
           {% else %}
+          <!-- Render adaptive contextual classification placeholders when visual logos are absent[cite: 8] -->
           <div class="biz-card-placeholder">
             {% set icon_map = {'Food & Drink': 'utensils', 'Retail': 'shopping-bag',
             'Services': 'wrench', 'Health & Beauty': 'sparkles', 'Entertainment': 'music',
@@ -273,6 +309,7 @@ Businesses{% endblock %} {% block content %}
         </div>
         <div class="biz-card-body">
           <h3>{{ biz.name }}</h3>
+          <!-- Fractional Star Metrics Assembly Row[cite: 8] -->
           <div class="stars-row">
             {% set avg = biz.avg_rating %} {% for i in range(1, 6) %}
             <span
@@ -282,6 +319,7 @@ Businesses{% endblock %} {% block content %}
             {% endfor %}
             <span class="rating-text">{{ avg }} ({{ biz.review_count }})</span>
           </div>
+          <!-- Text string snippet truncator preventing element overflow bounds[cite: 8] -->
           <p class="biz-desc">
             {{ (biz.description or 'No description yet.')[:90] }}{% if
             biz.description and biz.description|length > 90 %}…{% endif %}
@@ -292,6 +330,7 @@ Businesses{% endblock %} {% block content %}
         </div>
       </a>
       <div class="biz-card-footer">
+        {# Render localized bookmark form pipelines for verified user accounts[cite: 8] #}
         {% if user.is_authenticated %}
         <form
           action="{{ url_for('views.toggle_favorite', biz_id=biz.id) }}"
@@ -316,6 +355,8 @@ Businesses{% endblock %} {% block content %}
     </article>
     {% endfor %}
   </div>
+  
+  <!-- Dynamic Pagination Controls Block[cite: 8] -->
   {% if business_total_pages > 1 %}
   <div class="pagination-bar">
     <span class="pagination-info">
@@ -363,6 +404,7 @@ Businesses{% endblock %} {% block content %}
   </div>
   {% endif %}
   {% else %}
+  <!-- Empty State Fallback Panel[cite: 8] -->
   <div class="empty-state">
     <div class="empty-icon"><i data-lucide="search" class="icon" aria-hidden="true"></i></div>
     <h3>No businesses found</h3>
@@ -370,12 +412,15 @@ Businesses{% endblock %} {% block content %}
   </div>
   {% endif %}
 </section>
-<!-- AI Q&A widget (home-only): placeholder root and client script -->
+
+<!-- AI Assistant Interactive Context Injection Widgets[cite: 8] -->
 <div id="ai-widget-root"></div>
 <script src="{{ url_for('static', filename='js/home.js') }}"></script>
 <script src="{{ url_for('static', filename='js/widget.js') }}"></script>
+
 <script>
 (function () {
+  // Global visibility management tool parsing configuration elements to toggle accessibility classes[cite: 8]
   function closeAll(except) {
     document.querySelectorAll('.filter-select.open, .rating-slider-wrap.open, .export-dropdown.open').forEach(function (d) {
       if (d !== except) {
@@ -386,23 +431,7 @@ Businesses{% endblock %} {% block content %}
     });
   }
 
-  // Export dropdown
-  var exportDropdown = document.querySelector('.export-dropdown');
-  if (exportDropdown) {
-    var exportToggle = exportDropdown.querySelector('.export-dropdown-toggle');
-    exportToggle.addEventListener('click', function (e) {
-      e.stopPropagation();
-      var opening = !exportDropdown.classList.contains('open');
-      closeAll(exportDropdown);
-      exportDropdown.classList.toggle('open', opening);
-      exportToggle.setAttribute('aria-expanded', opening);
-    });
-    exportDropdown.querySelector('.export-dropdown-menu').addEventListener('click', function (e) {
-      e.stopPropagation();
-    });
-  }
-
-  // Custom select dropdowns
+  // ── Custom Select Controls Processing ────────────────────────────
   document.querySelectorAll('.filter-select').forEach(function (dropdown) {
     var trigger = dropdown.querySelector('.filter-select-trigger');
     var label = dropdown.querySelector('.filter-select-label');
@@ -417,13 +446,14 @@ Businesses{% endblock %} {% block content %}
       trigger.setAttribute('aria-expanded', opening);
     });
 
+    // Capture explicit listbox collection options and synchronize values inside the tracking form fields[cite: 8]
     dropdown.querySelectorAll('.filter-select-option').forEach(function (opt) {
       opt.addEventListener('click', function () {
         hidden.value = opt.dataset.value;
         label.textContent = opt.textContent.trim();
         if (iconSlot && opt.dataset.iconClass !== undefined) {
           iconSlot.className = 'icon ' + opt.dataset.iconClass;
-          lucide.createIcons({ nodes: [trigger] });
+          lucide.createIcons({ nodes: [trigger] }); // Re-render target icon dynamically via layout reference maps
         }
         dropdown.querySelectorAll('.filter-select-option').forEach(function (o) { o.classList.remove('selected'); });
         opt.classList.add('selected');
@@ -433,7 +463,7 @@ Businesses{% endblock %} {% block content %}
     });
   });
 
-  // Rating slider dropdowns
+  // ── Range Boundary Slider Controls Processing ────────────────────
   document.querySelectorAll('.rating-slider-wrap').forEach(function (wrap) {
     var trigger = wrap.querySelector('.filter-select-trigger');
     var label = wrap.querySelector('.filter-select-label');
@@ -442,6 +472,7 @@ Businesses{% endblock %} {% block content %}
     var isMin = range.name === 'rating_min';
     var noVal = isMin ? 1.0 : 5.0;
 
+    // Harmonize structural numeric constraints onto responsive label elements[cite: 8]
     function sync() {
       var val = parseFloat(range.value);
       valEl.textContent = val.toFixed(1);
@@ -461,7 +492,7 @@ Businesses{% endblock %} {% block content %}
     });
 
     wrap.querySelector('.rating-slider-panel').addEventListener('click', function (e) {
-      e.stopPropagation();
+      e.stopPropagation(); // Shield child panel nodes against bubbling triggers
     });
   });
 

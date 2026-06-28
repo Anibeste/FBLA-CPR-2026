@@ -7,10 +7,12 @@
     <!-- Meta tags for proper character encoding, responsive design, and CSRF protection -->
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Embedded cryptographic token for verifying client-side asynchronous POST requests -->
     <meta name="csrf-token" content="{{ csrf_token() }}" />
 
     <!-- Page title with default fallback for BizBoost business discovery platform -->
     <title>
+      {# Default title placeholder that child templates can overrule using block inheritance #}
       {% block title %}BizBoost — Discover Local Businesses{% endblock %}
     </title>
 
@@ -21,7 +23,7 @@
       rel="stylesheet"
     />
 
-    <!-- Main stylesheet and favicon -->
+    <!-- Main stylesheet and favicon managed via Flask's static asset router -->
     <link
       rel="stylesheet"
       href="{{ url_for('static', filename='css/style.css') }}"
@@ -47,7 +49,7 @@
           <span class="logo-text">BizBoost</span>
         </a>
 
-        <!-- Mobile menu toggle button -->
+        <!-- Mobile menu toggle button controlled via main.js interaction handlers -->
         <button
           class="hamburger"
           id="hamburger"
@@ -62,16 +64,16 @@
           <!-- Always visible: Discover (home page) -->
           <a href="/">Discover</a>
 
-          <!-- Authenticated user navigation -->
+          {# Session validation block separating layout items for authenticated users #}
           {% if user.is_authenticated %}
           <a href="{{ url_for('views.profile') }}">My Profile</a>
 
-          <!-- Admin-only link to admin panel -->
+          {# Privilege validation guard rendering administration route controls exclusively #}
           {% if user.is_admin %}
           <a href="{{ url_for('views.admin') }}" class="nav-admin">Admin</a>
           {% endif %}
 
-          <!-- Logout form (POST request for security) -->
+          <!-- Logout form (POST request enforced to prevent malicious cross-site link pre-fetching) -->
           <form
             action="{{ url_for('auth.logout') }}"
             method="POST"
@@ -80,7 +82,7 @@
             <button type="submit" class="btn-nav btn-logout">Log Out</button>
           </form>
 
-          <!-- Unauthenticated user navigation -->
+          {# Layout fallback route markers dedicated to anonymous site visitors #}
           {% else %}
           <a href="{{ url_for('auth.login') }}" class="btn-nav btn-login"
             >Log In</a
@@ -98,6 +100,7 @@
     {% with messages = get_flashed_messages(with_categories=True) %} {% if
     messages %}
     <div id="flash-container" role="alert" aria-live="polite">
+      {# Iterate through queued notifications to append categorized style variations #}
       {% for category, message in messages %}
       <div class="flash flash-{{ category }}">
         <span>{{ message }}</span>
@@ -125,6 +128,7 @@
           <div class="confirm-dialog__icon" aria-hidden="true">!</div>
           <div>
             <h2 id="confirm-dialog-title">Please confirm</h2>
+            <!-- Target element populated dynamically via client-side confirmation scripts -->
             <p id="confirm-dialog-message"></p>
           </div>
         </div>

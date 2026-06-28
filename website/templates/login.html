@@ -1,29 +1,43 @@
+{# Inherit baseline architectural configurations from the primary layout framework #}
 {% extends "base.html" %}
+{# Set document browser header context for credential submission #}
 {% block title %}Log In — BizBoost{% endblock %}
 
 {% block content %}
+<!-- Main centering layout wrapper for portal access pathways -->
 <div class="auth-page">
+  <!-- Interactive payload wrapper structuring authentication widgets -->
   <div class="auth-card">
     <div class="auth-logo"><i data-lucide="zap" class="icon" aria-hidden="true"></i> BizBoost</div>
     <h1>Welcome back</h1>
     <p class="auth-sub">Log in to discover, review, and support local businesses.</p>
 
+    <!-- POST payload vector handling security processing parameters[cite: 9] -->
     <form action="{{ url_for('auth.login') }}" method="POST">
+      
       <div class="form-group">
         <label for="email">Email</label>
+        <!-- Form field capturing string identifiers with immediate client-side application autofocus[cite: 9] -->
         <input type="email" id="email" name="email" value="{{ email or '' }}" required autofocus>
       </div>
+      
       <div class="form-group">
         <label for="password">Password</label>
+        <!-- Secure character masking node applying conditional style overrides if server queries reject entries[cite: 9] -->
         <input type="password" id="password" name="password" required {% if login_error %}class="input-error"{% endif %}>
+        
+        {# Inline rendering pipeline tracking failed server-side evaluation validations[cite: 9] #}
         {% if login_error %}
         <p class="field-error">{{ login_error }}</p>
         {% endif %}
+        
         <p class="auth-aux"><a href="{{ url_for('auth.forgot_password') }}">Forgot password?</a></p>
       </div>
+      
       <button type="submit" class="btn-primary full-width btn-large">Log In</button>
     </form>
 
+    <!-- Route linkages redirecting unverified consumer segments toward sign-up pipelines[cite: 9] -->
     <p class="auth-footer">Don't have an account? <a href="{{ url_for('auth.sign_up') }}">Sign up free</a></p>
   </div>
 </div>

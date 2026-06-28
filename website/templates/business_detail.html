@@ -1,10 +1,16 @@
-{% extends "base.html" %} {% block title %}{{ biz.name }} — BizBoost{% endblock
-%} {% block content %}
+{# Inherit global layout properties from the base template #}
+{% extends "base.html" %} 
+
+{# Set dynamic page title matching the business name #}
+{% block title %}{{ biz.name }} — BizBoost{% endblock %} 
+
+{% block content %}
 <div class="detail-page">
   <!-- ── Hero Banner ── -->
   <div class="detail-hero">
     <div class="detail-hero-inner">
       <div class="detail-logo">
+        {# Render verified business logo or fallback icon #}
         {% if biz.logo_url %}
         <img
           src="{{ url_for('views.uploaded_file', filename=biz.logo_url) }}"
@@ -17,6 +23,8 @@
       <div class="detail-hero-info">
         <span class="category-badge">{{ biz.category }}</span>
         <h1>{{ biz.name }}</h1>
+        
+        <!-- Aggregate User Ratings Row -->
         <div class="stars-row big">
           {% set avg = biz.avg_rating %} {% for i in range(1, 6) %}
           <span class="star {% if i <= avg %}star-filled{% endif %}">★</span>
@@ -26,6 +34,8 @@
             1 %}s{% endif %}</span
           >
         </div>
+        
+        <!-- Contact and Location Coordinates -->
         {% if biz.address %}
         <p><i data-lucide="map-pin" class="icon" aria-hidden="true"></i> {{ biz.address }}</p>
         {% endif %} {% if biz.phone %}
@@ -44,6 +54,8 @@
         </p>
         {% endif %}
       </div>
+      
+      {# Render interactive saving configuration for signed-in accounts #}
       {% if user.is_authenticated %}
       <form
         action="{{ url_for('views.toggle_favorite', biz_id=biz.id) }}"
@@ -64,13 +76,14 @@
   <div class="detail-body">
     <!-- ── Left column ── -->
     <div class="detail-left">
-      <!-- About -->
+      <!-- About Section -->
       <section class="card">
         <h2>About</h2>
         <p>
           {{ biz.description or 'This business hasn\'t added a description yet.'
           }}
         </p>
+        {# Tokenize and strip comma-separated metadata tag collections #}
         {% if biz.tags %}
         <div class="tag-list">
           {% for tag in biz.tags.split(',') %}
@@ -80,10 +93,11 @@
         {% endif %}
       </section>
 
-      <!-- Deals -->
+      <!-- Special Deals Panel -->
       <section class="card deals-card" id="special-deals">
         <div class="deals-card-header">
           <h2><i data-lucide="tag" class="icon" aria-hidden="true"></i> Special Deals</h2>
+          <!-- Frontend Status Filter Toggle -->
           <div class="deal-filter" data-deal-filter>
             <button
               type="button"
@@ -106,6 +120,8 @@
             </div>
           </div>
         </div>
+        
+        <!-- Render Iterated Coupon Code Cards -->
         <div class="deals-list" data-deals-list>
           {% for deal in public_deals %}
           <div
@@ -135,15 +151,17 @@
           </div>
           {% endfor %}
         </div>
+        <!-- Filter Empty State Target -->
         <p class="muted deals-empty" data-deals-empty hidden>
           No deals match the selected filters.
         </p>
       </section>
 
-      <!-- Reviews -->
+      <!-- User Reviews Center -->
       <section class="card reviews-section">
         <h2>Reviews</h2>
 
+        {# Authoring workspace toggles reserved exclusively for customer profiles #}
         {% if user.is_authenticated and user.account_type == 'customer' %}
         {% if not user_review %}
         <button
@@ -156,6 +174,8 @@
           Leave a Review
         </button>
         {% endif %}
+        
+        <!-- Interactive Review Submission Box -->
         <div
           class="review-form-box review-editor-box"
           id="review-editor"
@@ -171,6 +191,7 @@
             method="POST"
             class="review-editor-form"
           >
+            <!-- Accessible Descending Star Input Form -->
             <div class="star-picker" role="radiogroup" aria-label="Star rating">
               {% for i in range(5, 0, -1) %}
               <input
@@ -190,6 +211,7 @@
             <p class="review-rating-error" id="review-rating-error" role="alert" hidden>
               Please select a star rating before submitting.
             </p>
+            <!-- Review Text Block Context with Dynamic Character Counter Constraints -->
             <div class="review-body-wrap">
               <textarea
                 name="body"
@@ -219,6 +241,8 @@
               {% endif %}
             </div>
           </form>
+          
+          {# Hidden verification form processing entry drop commands #}
           {% if user_review %}
           <form
             id="review-delete-form"
@@ -235,7 +259,10 @@
         <p class="review-cta">
           <a href="{{ url_for('auth.login') }}">Log in</a> to leave a review.
         </p>
-        {% endif %} {% if biz.reviews %}
+        {% endif %} 
+        
+        <!-- Public Logs Grid Chronologically Sorted -->
+        {% if biz.reviews %}
         <div class="reviews-list">
           {% for review in biz.reviews | sort(attribute='created_at',
           reverse=True) %}
@@ -259,8 +286,10 @@
             </div>
             {% if review.body %}
             <p>{{ review.body }}</p>
-            {% endif %} {% if user.is_authenticated and (user.is_admin or
-            user.id == review.user_id) %}
+            {% endif %} 
+            
+            {# Administrative moderation tools and author access guards #}
+            {% if user.is_authenticated and (user.is_admin or user.id == review.user_id) %}
             {% if user.id == review.user_id %}
             <div class="review-actions">
               <button
@@ -303,6 +332,7 @@
     </div>
 
     <!-- ── Right sidebar (owner controls) ── -->
+    {# Display exclusive configuration dashboard utilities for the matching owner #}
     {% if user.is_authenticated and user.id == biz.user_id %}
     <aside class="detail-sidebar">
       <div class="card owner-card">
@@ -311,7 +341,7 @@
           href="{{ url_for('views.edit_business') }}"
           class="btn-primary full-width"
           >Edit Listing</a
-        >
+         >
         <hr />
         <a
           href="{{ url_for('views.profile') }}#manage-deals"
@@ -324,14 +354,16 @@
   </div>
 </div>
 {% endblock %}
+
 {% block scripts %}
 <script>
   document.addEventListener("DOMContentLoaded", () => {
+    // ── Review Form Panel Controls ─────────────────────────────────
     const editor = document.querySelector("[data-review-editor]");
     if (!editor) return;
 
     const openButtons = document.querySelectorAll(
-      '[data-review-editor-open="review-editor"]'
+      ' [data-review-editor-open="review-editor"]'
     );
     const closeButtons = editor.querySelectorAll("[data-review-editor-close]");
     const firstRating = editor.querySelector('input[name="rating"]');
@@ -339,9 +371,9 @@
     const ratingError = document.getElementById("review-rating-error");
     const charCurrent = document.getElementById("review-char-current");
     const reviewForm = editor.querySelector(".review-editor-form");
-
     const ownReview = document.querySelector("[data-own-review]");
 
+    // Reveal the input workspace and lock scrolling focus smoothly
     const openEditor = () => {
       editor.hidden = false;
       if (ownReview) ownReview.hidden = true;
@@ -353,6 +385,7 @@
       }, 0);
     };
 
+    // Collapse editor view blocks
     const closeEditor = () => {
       editor.hidden = true;
       if (ownReview) ownReview.hidden = false;
@@ -360,21 +393,17 @@
       if (ratingError) ratingError.hidden = true;
     };
 
-    openButtons.forEach((btn) => {
-      btn.addEventListener("click", openEditor);
-    });
+    openButtons.forEach((btn) => btn.addEventListener("click", openEditor));
+    closeButtons.forEach((btn) => btn.addEventListener("click", closeEditor));
 
-    closeButtons.forEach((btn) => {
-      btn.addEventListener("click", closeEditor);
-    });
-
+    // Support keyboard cancellation escaping routes
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !editor.hidden) {
         closeEditor();
       }
     });
 
-    // Star rating validation
+    // Enforce selection of radio star metric nodes before server request
     if (reviewForm && ratingError) {
       reviewForm.addEventListener("submit", (e) => {
         const checked = editor.querySelector('input[name="rating"]:checked');
@@ -394,7 +423,7 @@
       });
     }
 
-    // Character counter
+    // Monitor input length limits interactively
     if (bodyField && charCurrent) {
       const updateCounter = () => {
         charCurrent.textContent = bodyField.value.length;
@@ -404,7 +433,7 @@
     }
   });
 
-  // ── Special Deals status filter ──────────────────────────────────
+  // ── Special Deals Visibility States Filtering ──────────────────
   document.addEventListener("DOMContentLoaded", () => {
     const filter = document.querySelector("[data-deal-filter]");
     if (!filter) return;
@@ -418,6 +447,7 @@
       ? Array.from(list.querySelectorAll("[data-deal-status]"))
       : [];
 
+    // Dynamically toggle class names and element states to match active filters
     const applyFilter = () => {
       const selected = new Set(
         checks.filter((c) => c.checked).map((c) => c.value)

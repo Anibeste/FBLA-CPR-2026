@@ -14,16 +14,19 @@
   <div class="admin-stats">
     <div class="admin-stat">
       <i data-lucide="clock" class="admin-stat-icon" aria-hidden="true"></i>
+      <!-- Dynamic binding: displays the current absolute number of verification requests awaiting review -->
       <span class="admin-stat-num">{{ pending_biz_total }}</span>
       <span>Pending Businesses</span>
     </div>
     <div class="admin-stat">
       <i data-lucide="users" class="admin-stat-icon" aria-hidden="true"></i>
+      <!-- Dynamic binding: tracks overall platform growth across all user classifications -->
       <span class="admin-stat-num">{{ all_users_total }}</span>
       <span>Total Users</span>
     </div>
     <div class="admin-stat">
       <i data-lucide="message-square" class="admin-stat-icon" aria-hidden="true"></i>
+      <!-- Dynamic binding: displays aggregate counts for incoming or reported review items -->
       <span class="admin-stat-num">{{ flagged_reviews_total }}</span>
       <span>Recent Reviews</span>
     </div>
@@ -45,6 +48,7 @@
       <div
         class="admin-card"
         data-admin-pagination-item
+        {# JavaScript hook: Hides items that exceed the initial page allocation limit during client-side execution #}
         {% if loop.index0 >= pending_biz_page_size %}hidden{% endif %}
       >
         <!-- Business Header: Logo and basic info -->
@@ -78,11 +82,13 @@
           </tr>
           <tr>
             <th>Registered</th>
+            {# Formatting filter: Sanitizes Python datetime objects into localized dashboard strings #}
             <td>{{ biz.created_at.strftime('%b %d, %Y') }}</td>
           </tr>
           {% if biz.description %}
           <tr>
             <th>Description</th>
+            {# Substring truncation filter: Prevents long descriptive copy from throwing off layout geometry #}
             <td>{{ biz.description[:150] }}</td>
           </tr>
           {% endif %} {% if biz.address %}
@@ -127,6 +133,8 @@
       <p><i data-lucide="check-circle" class="icon" aria-hidden="true"></i> No businesses awaiting verification.</p>
     </div>
     {% endif %}
+    
+    {# Pagination block: Evaluates if multi-page interface controls are structurally necessary #}
     {% if pending_biz_total_pages > 1 %}
     <div class="pagination-bar">
       <span class="pagination-info">
@@ -323,6 +331,7 @@
             <!-- Star Rating: Visual star display of 1-5 rating -->
             <td>
               <div class="stars-row small">
+                {# Loop counter initialization: Evaluates rating thresholds to assign visual styling states #}
                 {% for i in range(1, 6) %}
                 <span
                   class="star {% if i <= review.rating %}star-filled{% endif %}"
@@ -392,15 +401,17 @@
   </section>
 
   <!-- ── Bulk Business Import ── -->
+  <!-- Bulk Business Import Section: Allows system administrators to scale batch entries via JSON formatting -->
   <section class="admin-section">
     <h2><i data-lucide="package" class="icon" aria-hidden="true"></i> Bulk Business Import</h2>
     <div class="import-card">
       <div class="import-intro">
         <p>Upload a <strong>.json</strong> file to import multiple businesses at once. Each business is approved immediately and bound to its <strong>owner's email</strong>. Owners and reviewers are matched to existing accounts by email, or created as claimable accounts (they take ownership via the forgot-password reset link). Seed reviews can be included to pre-populate ratings.</p>
+        <!-- JavaScript triggering anchor: updates disclosure visibility states on user selection -->
         <a href="#import-schema" class="import-schema-toggle" id="schemaToggle">Show expected JSON format ▾</a>
       </div>
 
-      <!-- Schema reference (collapsed by default) -->
+      <!-- Schema reference (collapsed by default using CSS visibility parameters) -->
       <div id="import-schema" class="import-schema hidden">
         <pre><code>[
   {
@@ -428,22 +439,24 @@
         <p class="import-cats"><strong>Valid categories:</strong> Food &amp; Drink · Retail · Services · Health &amp; Beauty · Entertainment · Education · Home &amp; Garden · Other</p>
       </div>
 
-      <!-- Upload form -->
+      <!-- Upload form: Configured for targeting JSON payloads via async event listeners -->
       <form id="importForm" class="import-form">
         <label class="import-file-label" for="jsonFile">
           <i data-lucide="folder-open" class="icon import-file-icon" aria-hidden="true"></i>
+          <!-- Dynamic display target: Updated by file listener to present chosen file path name -->
           <span id="fileLabel">Choose JSON file…</span>
           <input type="file" id="jsonFile" accept=".json" required>
         </label>
         <button type="submit" class="btn-primary" id="importBtn">Import Businesses</button>
       </form>
 
-      <!-- Progress / results -->
+      <!-- Progress / results: Toggled out of view on page load; exposed via script triggers during execution -->
       <div id="importProgress" class="import-progress hidden">
         <div class="import-spinner"></div>
         <span>Importing…</span>
       </div>
 
+      <!-- Result response output container: Receives dynamically compiled operation feedback or structural exception errors -->
       <div id="importResults" class="import-results hidden"></div>
     </div>
   </section>
