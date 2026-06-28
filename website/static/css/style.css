@@ -731,6 +731,8 @@ main {
   border-radius: 99px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .account-type-badge {
   display: inline-block;
@@ -1365,8 +1367,8 @@ main {
 /* Business grid */
 .biz-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
 }
 .biz-card {
   background: var(--white);
@@ -1388,9 +1390,22 @@ main {
   text-decoration: none !important;
   color: inherit;
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  gap: 12px;
+}
+.biz-card-top {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 14px;
 }
 .biz-card-img {
-  height: 180px;
+  width: 80px;
+  height: 80px;
+  flex-shrink: 0;
+  border-radius: 10px;
   position: relative;
   background: var(--navy);
   overflow: hidden;
@@ -1407,39 +1422,56 @@ main {
   align-items: center;
   justify-content: center;
   background: linear-gradient(135deg, var(--navy-mid), var(--navy-lt));
-  color: rgba(255, 255, 255, 0.6);
 }
 .biz-card-placeholder .icon {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 1.75rem;
+  height: 1.75rem;
   color: var(--amber);
+}
+.biz-card-summary {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.biz-card-summary-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.biz-card-summary h3 {
+  font-size: 1.05rem;
+  margin: 0;
+  min-width: 0;
+}
+.biz-card-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.biz-desc {
+  color: var(--gray-600);
+  font-size: 0.85rem;
+  margin: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.biz-addr {
+  color: var(--gray-400);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .biz-addr .icon {
   color: var(--amber);
 }
-.biz-card-img .category-badge {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-}
-.biz-card-body {
-  padding: 20px;
-}
-.biz-card-body h3 {
-  font-size: 1.15rem;
-  margin-bottom: 8px;
-}
-.biz-desc {
-  color: var(--gray-600);
-  font-size: 0.88rem;
-  margin: 8px 0;
-}
-.biz-addr {
-  color: var(--gray-400);
-  font-size: 0.82rem;
-}
 .biz-card-footer {
-  padding: 12px 20px 18px;
+  padding: 10px 16px 14px;
   border-top: 1px solid var(--gray-100);
   display: flex;
   gap: 10px;
@@ -2566,6 +2598,9 @@ main {
   }
   .profile-two-col {
     grid-template-columns: 1fr;
+  }
+  .biz-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 

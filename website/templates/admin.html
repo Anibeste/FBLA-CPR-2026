@@ -1,6 +1,34 @@
 {% extends "base.html" %}
 {% block title %}Admin Panel — BizBoost{% endblock %}
 
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/cropper.min.css') }}">
+<style>
+  .crop-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15,27,45,.75);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+  .crop-overlay.active { display: flex; }
+  .crop-box {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 20px;
+    width: min(90vw, 520px);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .crop-box h3 { margin: 0; color: var(--navy); font-size: 1rem; }
+  .crop-box .cropper-wrap { max-height: 360px; overflow: hidden; }
+  .crop-box .crop-actions { display: flex; gap: 10px; justify-content: flex-end; }
+</style>
+{% endblock %}
+
 {% block content %}
 <!-- Admin Dashboard Page: Central hub for platform moderation and management -->
 <div class="admin-page">
@@ -544,5 +572,65 @@
     </div>
   </section>
 
+  <div class="crop-overlay" id="adminCropOverlay" role="dialog" aria-modal="true" aria-label="Crop image">
+    <div class="crop-box">
+      <h3>Crop image to a square</h3>
+      <div class="cropper-wrap"><img id="adminCropPreview" alt=""></div>
+      <div class="crop-actions">
+        <button type="button" class="btn-ghost" id="adminCropCancel">Cancel</button>
+        <button type="button" class="btn-primary" id="adminCropConfirm">Use this crop</button>
+      </div>
+    </div>
+  </div>
+
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/cropper.min.js') }}"></script>
+<script>
+  (() => {
+    const overlay = document.getElementById("adminCropOverlay");
+    const preview = document.getElementById("adminCropPreview");
+    const confirmBtn = document.getElementById("adminCropConfirm");
+    const cancelBtn = document.getElementById("adminCropCancel");
+    let cropper = null;
+    let activeInput = null;
+    let originalName = "";
+
+    document.querySelectorAll('input[type="file"][name="logo"]').forEach((input) => {
+      input.addEventListener("change", () => {
+        const file = input.files[0];
+        if (!file) return;
+        activeInput = input;
+        originalName = file.name;
+        preview.src = URL.createObjectURL(file);
+        overlay.classList.add("active");
+        if (cropper) { cropper.destroy(); cropper = null; }
+        cropper = new Cropper(preview, { aspectRatio: 1, viewMode: 1, autoCropArea: 1 });
+      });
+    });
+
+    confirmBtn.addEventListener("click", () => {
+      cropper.getCroppedCanvas({ width: 800, height: 800 }).toBlob((blob) => {
+        const dt = new DataTransfer();
+        dt.items.add(new File([blob], originalName.replace(/\.[^.]+$/, ".jpg"), { type: "image/jpeg" }));
+        activeInput.files = dt.files;
+        close();
+      }, "image/jpeg", 0.9);
+    });
+
+    cancelBtn.addEventListener("click", () => {
+      if (activeInput) activeInput.value = "";
+      close();
+    });
+
+    function close() {
+      overlay.classList.remove("active");
+      URL.revokeObjectURL(preview.src);
+      if (cropper) { cropper.destroy(); cropper = null; }
+      activeInput = null;
+    }
+  })();
+</script>
 {% endblock %}

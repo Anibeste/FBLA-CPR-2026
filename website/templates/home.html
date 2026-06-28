@@ -290,40 +290,37 @@
         href="{{ url_for('views.business_detail', biz_id=biz.id) }}"
         class="biz-card-link"
       >
-        <div class="biz-card-img">
-          {% if biz.logo_url %}
-          <img
-            src="{{ url_for('views.uploaded_file', filename=biz.logo_url) }}"
-            alt="{{ biz.name }} logo"
-          />
-          {% else %}
-          <!-- Render adaptive contextual classification placeholders when visual logos are absent[cite: 8] -->
-          <div class="biz-card-placeholder">
-            {% set icon_map = {'Food & Drink': 'utensils', 'Retail': 'shopping-bag',
-            'Services': 'wrench', 'Health & Beauty': 'sparkles', 'Entertainment': 'music',
-            'Education': 'book-open', 'Home & Garden': 'leaf'} %}
-            <i data-lucide="{{ icon_map.get(biz.category, 'store') }}" class="icon" aria-hidden="true"></i>
+        <div class="biz-card-top">
+          <div class="biz-card-img">
+            {% if biz.logo_url %}
+            <img
+              src="{{ url_for('views.uploaded_file', filename=biz.logo_url) }}"
+              alt="{{ biz.name }} logo"
+            />
+            {% else %}
+            <div class="biz-card-placeholder">
+              {% set icon_map = {'Food & Drink': 'utensils', 'Retail': 'shopping-bag',
+              'Services': 'wrench', 'Health & Beauty': 'sparkles', 'Entertainment': 'music',
+              'Education': 'book-open', 'Home & Garden': 'leaf'} %}
+              <i data-lucide="{{ icon_map.get(biz.category, 'store') }}" class="icon" aria-hidden="true"></i>
+            </div>
+            {% endif %}
           </div>
-          {% endif %}
-          <span class="category-badge">{{ biz.category }}</span>
+          <div class="biz-card-summary">
+            <div class="biz-card-summary-header">
+              <h3>{{ biz.name }}</h3>
+              <span class="category-badge">{{ biz.category }}</span>
+            </div>
+            <div class="stars-row">
+              {% set avg = biz.avg_rating %} {% for i in range(1, 6) %}
+              <span class="star {% if i <= avg %}star-filled{% elif i - 0.5 <= avg %}star-half{% endif %}">★</span>
+              {% endfor %}
+              <span class="rating-text">{{ avg }} ({{ biz.review_count }})</span>
+            </div>
+          </div>
         </div>
-        <div class="biz-card-body">
-          <h3>{{ biz.name }}</h3>
-          <!-- Fractional Star Metrics Assembly Row[cite: 8] -->
-          <div class="stars-row">
-            {% set avg = biz.avg_rating %} {% for i in range(1, 6) %}
-            <span
-              class="star {% if i <= avg %}star-filled{% elif i - 0.5 <= avg %}star-half{% endif %}"
-              >★</span
-            >
-            {% endfor %}
-            <span class="rating-text">{{ avg }} ({{ biz.review_count }})</span>
-          </div>
-          <!-- Text string snippet truncator preventing element overflow bounds[cite: 8] -->
-          <p class="biz-desc">
-            {{ (biz.description or 'No description yet.')[:90] }}{% if
-            biz.description and biz.description|length > 90 %}…{% endif %}
-          </p>
+        <div class="biz-card-detail">
+          <p class="biz-desc">{{ biz.description or 'No description yet.' }}</p>
           {% if biz.address %}
           <p class="biz-addr"><i data-lucide="map-pin" class="icon" aria-hidden="true"></i> {{ biz.address }}</p>
           {% endif %}

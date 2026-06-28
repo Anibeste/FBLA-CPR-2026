@@ -71,6 +71,17 @@
         <input type="file" id="logo" name="logo" accept="image/*">
       </div>
 
+      <div class="crop-overlay" id="cropOverlay" role="dialog" aria-modal="true" aria-label="Crop image">
+        <div class="crop-box">
+          <h3>Crop your image to a square</h3>
+          <div class="cropper-wrap"><img id="cropPreview" alt=""></div>
+          <div class="crop-actions">
+            <button type="button" class="btn-ghost" id="cropCancel">Cancel</button>
+            <button type="button" class="btn-primary" id="cropConfirm">Use this crop</button>
+          </div>
+        </div>
+      </div>
+
       <div class="form-actions">
         <button type="submit" class="btn-primary">Save Changes</button>
         <a href="{{ url_for('views.profile') }}" class="btn-ghost">Cancel</a>
@@ -80,7 +91,36 @@
 </div>
 {% endblock %}
 
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/cropper.min.css') }}">
+<style>
+  .crop-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15,27,45,.75);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+  .crop-overlay.active { display: flex; }
+  .crop-box {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 20px;
+    width: min(90vw, 520px);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .crop-box h3 { margin: 0; color: var(--navy); font-size: 1rem; }
+  .crop-box .cropper-wrap { max-height: 360px; overflow: hidden; }
+  .crop-box .crop-actions { display: flex; gap: 10px; justify-content: flex-end; }
+</style>
+{% endblock %}
+
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/cropper.min.js') }}"></script>
 <script>
   // ── Textarea Proximity Constraint Engine ───────────────────────
   const ta = document.getElementById("description");
@@ -122,6 +162,48 @@
     const digits = digitsOnly(phoneDisplay.value);
     phoneDisplay.value = formatPhone(digits);
     phoneRaw.value = digits;
+  })();
+
+  // ── Square Image Cropper ───────────────────────────────────────
+  (() => {
+    const input = document.getElementById("logo");
+    const overlay = document.getElementById("cropOverlay");
+    const preview = document.getElementById("cropPreview");
+    const confirmBtn = document.getElementById("cropConfirm");
+    const cancelBtn = document.getElementById("cropCancel");
+    let cropper = null;
+    let originalName = "";
+
+    input.addEventListener("change", () => {
+      const file = input.files[0];
+      if (!file) return;
+      originalName = file.name;
+      const url = URL.createObjectURL(file);
+      preview.src = url;
+      overlay.classList.add("active");
+      if (cropper) { cropper.destroy(); cropper = null; }
+      cropper = new Cropper(preview, { aspectRatio: 1, viewMode: 1, autoCropArea: 1 });
+    });
+
+    confirmBtn.addEventListener("click", () => {
+      cropper.getCroppedCanvas({ width: 800, height: 800 }).toBlob((blob) => {
+        const dt = new DataTransfer();
+        dt.items.add(new File([blob], originalName.replace(/\.[^.]+$/, ".jpg"), { type: "image/jpeg" }));
+        input.files = dt.files;
+        close();
+      }, "image/jpeg", 0.9);
+    });
+
+    cancelBtn.addEventListener("click", () => {
+      input.value = "";
+      close();
+    });
+
+    function close() {
+      overlay.classList.remove("active");
+      URL.revokeObjectURL(preview.src);
+      if (cropper) { cropper.destroy(); cropper = null; }
+    }
   })();
 </script>
 {% endblock %}
