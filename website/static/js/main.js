@@ -1,26 +1,25 @@
-// ── BizBoost main.js ────────────────────────────────────────────
-
+/* ==========================================================================
+   MODULE: Core Shared Application Utilities — main.js
+   ========================================================================== */
 document.addEventListener("DOMContentLoaded", () => {
+  // Extract token elements embedded within document header templates
   const csrfMeta = document.querySelector('meta[name="csrf-token"]');
   const csrfToken = csrfMeta ? csrfMeta.content : "";
   const scrollRestoreKey = "bizboost:scroll-restore";
+  
+  // Extract references for custom application confirmation dialog boxes[cite: 15]
   const confirmDialog = document.getElementById("confirm-dialog");
-  const confirmTitle = confirmDialog
-    ? confirmDialog.querySelector("#confirm-dialog-title")
-    : null;
-  const confirmMessage = confirmDialog
-    ? confirmDialog.querySelector("#confirm-dialog-message")
-    : null;
-  const confirmOk = confirmDialog
-    ? confirmDialog.querySelector("[data-confirm-ok]")
-    : null;
-  const confirmCancel = confirmDialog
-    ? confirmDialog.querySelector("[data-confirm-cancel]")
-    : null;
+  const confirmTitle = confirmDialog ? confirmDialog.querySelector("#confirm-dialog-title") : null;
+  const confirmMessage = confirmDialog ? confirmDialog.querySelector("#confirm-dialog-message") : null;
+  const confirmOk = confirmDialog ? confirmDialog.querySelector("[data-confirm-ok]") : null;
+  const confirmCancel = confirmDialog ? confirmDialog.querySelector("[data-confirm-cancel]") : null;
+  
+  // Set pointer tracking variables for pending modal states[cite: 15]
   let pendingConfirmForm = null;
   let pendingConfirmSubmitter = null;
   let returnFocusEl = null;
 
+  // Deactivate custom modal states and restore focus elements securely[cite: 15]
   const closeConfirmDialog = () => {
     if (!confirmDialog) return;
     pendingConfirmForm = null;
@@ -34,11 +33,13 @@ document.addEventListener("DOMContentLoaded", () => {
     returnFocusEl = null;
   };
 
+  // Populate overlay configuration data and expose custom confirmation modals[cite: 15]
   const openConfirmDialog = (form, submitter) => {
     if (!confirmDialog || !confirmTitle || !confirmMessage || !confirmOk) {
       return false;
     }
 
+    // Resolve customized textual overrides from standard data attributes[cite: 15]
     const title = form.dataset.confirmTitle || "Please confirm";
     const message = form.dataset.confirmMessage || title;
     const okText = form.dataset.confirmOkText || "Continue";
@@ -59,6 +60,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return true;
   };
 
+  // Attach systemic boundary escape and backdrop termination handlers[cite: 15]
   if (confirmDialog) {
     confirmDialog.addEventListener("click", (event) => {
       if (event.target === confirmDialog || event.target === confirmCancel) {
@@ -73,6 +75,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
 
+    // Execute standard transaction processing after validation confirmation passes[cite: 15]
     confirmOk.addEventListener("click", () => {
       if (!pendingConfirmForm) return;
 
@@ -82,6 +85,7 @@ document.addEventListener("DOMContentLoaded", () => {
       closeConfirmDialog();
 
       try {
+        // Disambiguate programmatic submit routes safely across browsers[cite: 15]
         if (submitter && typeof form.requestSubmit === "function") {
           form.requestSubmit(submitter);
         } else if (typeof form.requestSubmit === "function") {
@@ -102,6 +106,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // Restore client scroll boundaries across standard pagination lifecycles[cite: 15]
   const restoreScrollPosition = () => {
     const raw = sessionStorage.getItem(scrollRestoreKey);
     if (!raw) return;
@@ -111,8 +116,9 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const { y, ts } = JSON.parse(raw);
       if (typeof y !== "number") return;
-      if (typeof ts === "number" && Date.now() - ts > 10000) return;
+      if (typeof ts === "number" && Date.now() - ts > 10000) return; // Expire old states after 10 seconds
 
+      // Dual-frame deferral ensures layout engines settle fully prior to shifts[cite: 15]
       window.requestAnimationFrame(() => {
         window.requestAnimationFrame(() => {
           window.scrollTo({ top: y, behavior: "auto" });
@@ -125,7 +131,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   restoreScrollPosition();
 
-  // Add CSRF tokens to all POST forms rendered by Jinja.
+  // Inject hidden parameters into dynamic form elements to pass backend CSRF security tracking[cite: 15]
   document.querySelectorAll('form[method="POST"], form[method="post"]').forEach((form) => {
     if (!csrfToken || form.querySelector('input[name="csrf_token"]')) {
       return;
@@ -137,13 +143,14 @@ document.addEventListener("DOMContentLoaded", () => {
     form.appendChild(input);
   });
 
-  // ── Scrollbar interaction sizing ───────────────────────────────
+  // ── Sizing Trackers for Scrollbar Target Boundaries ────────────────────
   const scrollbarInteractionClass = "scrollbar-interacting";
   const scrollbarInteractionHitSize = 12;
   const rootElement = document.documentElement;
   let scrollbarInteractionActive = false;
   let scrollbarInteractionTicking = false;
 
+  // Append contextual modifiers when pointers approach edge boundary tracks[cite: 15]
   const updateScrollbarInteractionState = (event) => {
     const hasVerticalScrollbar = rootElement.scrollHeight > window.innerHeight + 1;
     const hasHorizontalScrollbar = rootElement.scrollWidth > window.innerWidth + 1;
@@ -156,6 +163,7 @@ document.addEventListener("DOMContentLoaded", () => {
     rootElement.classList.toggle(scrollbarInteractionClass, scrollbarInteractionActive);
   };
 
+  // Throttle event evaluation frames via animation callbacks[cite: 15]
   const scheduleScrollbarInteractionUpdate = (event) => {
     if (scrollbarInteractionTicking) return;
     scrollbarInteractionTicking = true;
@@ -180,7 +188,7 @@ document.addEventListener("DOMContentLoaded", () => {
     rootElement.classList.remove(scrollbarInteractionClass);
   });
 
-  // ── Hamburger menu ──────────────────────────────────────────────
+  // ── Responsive Hamburger Menu Component Actions ─────────────────────────
   const hamburger = document.getElementById("hamburger");
   const mainNav = document.getElementById("main-nav");
   const siteHeader = document.querySelector(".site-header");
@@ -196,7 +204,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
 
-    // Close on nav link click (mobile)
     mainNav.querySelectorAll("a").forEach((link) => {
       link.addEventListener("click", () => {
         hamburger.setAttribute("aria-expanded", "false");
@@ -204,7 +211,6 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
 
-    // Close on Escape
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && mainNav.classList.contains("open")) {
         hamburger.setAttribute("aria-expanded", "false");
@@ -213,7 +219,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Hide header on scroll down and show on scroll up
+  // Automatically modulate header visibility vectors depending on scroll vectors[cite: 15]
   if (siteHeader) {
     let lastScrollY = window.scrollY;
     let ticking = false;
@@ -253,7 +259,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }, { passive: true });
   }
 
-  // ── Native-styled confirmation modal ────────────────────────────
+  // Intercept generic confirmation-required form elements[cite: 15]
   document.addEventListener("submit", (event) => {
     const form = event.target;
     if (!(form instanceof HTMLFormElement)) return;
@@ -265,7 +271,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // ── Pagination scroll restore ────────────────────────────────────
+  // Preserve scroll markers locally when standard pagination paths trigger[cite: 15]
   document.addEventListener("click", (event) => {
     const link = event.target.closest?.("a[data-preserve-scroll]");
     if (!link) return;
@@ -275,7 +281,7 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   });
 
-  // ── Admin client-side pagination ─────────────────────────────────
+  // ── Administrative Pagination Component ────────────────────────────────
   document.querySelectorAll("[data-admin-pagination]").forEach((root) => {
     const items = Array.from(root.querySelectorAll("[data-admin-pagination-item]"));
     const info = root.querySelector("[data-admin-pagination-info]");
@@ -290,6 +296,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
     let currentPage = 1;
 
+    // Slice total elements list down into hidden configurations based on active page offsets[cite: 15]
     const renderPage = (page) => {
       currentPage = Math.min(Math.max(1, page), totalPages);
       const start = (currentPage - 1) * pageSize;
@@ -331,7 +338,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderPage(1);
   });
 
-  // ── Flash auto-dismiss ───────────────────────────────────────────
+  // ── Auto-dismissing Notification Banners ───────────────────────────────
   document.querySelectorAll(".flash-close").forEach((btn) => {
     btn.addEventListener("click", () => {
       const box = btn.closest(".flash");
@@ -348,10 +355,10 @@ document.addEventListener("DOMContentLoaded", () => {
         box.style.opacity = "0";
         setTimeout(() => box.remove(), 500);
       }
-    }, 5000);
+    }, 5000); // Trigger auto-dismiss state smoothly at 5 seconds
   });
 
-  // ── Favorite toggle (AJAX) ───────────────────────────────────────
+  // ── Favorite Status Submission Handler (AJAX) ──────────────────────────
   document.querySelectorAll(".fav-form").forEach((form) => {
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -365,23 +372,20 @@ document.addEventListener("DOMContentLoaded", () => {
           },
         });
         const data = await resp.json();
-        if (btn.classList.contains("btn-fav")) {
-          btn.classList.toggle("favorited", data.favorited);
-          btn.innerHTML = `<i data-lucide="heart" class="icon${data.favorited ? " icon-heart-filled" : ""}" aria-hidden="true"></i> ${data.favorited ? "Saved" : "Save"}`;
-        } else {
-          btn.classList.toggle("favorited", data.favorited);
-          btn.innerHTML = `<i data-lucide="heart" class="icon${data.favorited ? " icon-heart-filled" : ""}" aria-hidden="true"></i> ${data.favorited ? "Saved" : "Save"}`;
-        }
+        
+        // Redraw inner button assets based on returned state fields[cite: 15]
+        btn.classList.toggle("favorited", data.favorited);
+        btn.innerHTML = `<i data-lucide="heart" class="icon${data.favorited ? " icon-heart-filled" : ""}" aria-hidden="true"></i> ${data.favorited ? "Saved" : "Save"}`;
+        
         if (window.lucide) lucide.createIcons();
       } catch {
-        // Fallback to normal form submit on network error
+        // Fallback gracefully back to primitive form redirections on network loss[cite: 15]
         form.submit();
       }
     });
   });
 
-
-  // ── Bulk Import (admin) ──────────────────────────────────────────────────
+  // ── Bulk Processing Framework Management ────────────────────────────────
   const importForm = document.getElementById("importForm");
   if (importForm) {
     const fileInput    = document.getElementById("jsonFile");
@@ -393,18 +397,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const schemaToggle = document.getElementById("schemaToggle");
     const schemaBox    = document.getElementById("import-schema");
 
-    // Schema toggle
     if (schemaToggle && schemaBox) {
       schemaToggle.addEventListener("click", (e) => {
         e.preventDefault();
         const hidden = schemaBox.classList.toggle("hidden");
-        schemaToggle.textContent = hidden
-          ? "Show expected JSON format ▾"
-          : "Hide JSON format ▴";
+        schemaToggle.textContent = hidden ? "Show expected JSON format ▾" : "Hide JSON format ▴";
       });
     }
 
-    // File picker label update
     fileInput.addEventListener("change", () => {
       const f = fileInput.files[0];
       if (f) {
@@ -417,13 +417,12 @@ document.addEventListener("DOMContentLoaded", () => {
       results.classList.add("hidden");
     });
 
-    // Form submit — AJAX POST with CSRF
+    // Handle asynchronous dataset submission with integrated error mapping status readouts[cite: 15]
     importForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const file = fileInput.files[0];
       if (!file) return;
 
-      // UI: show spinner, hide old results
       importBtn.disabled = true;
       progress.classList.remove("hidden");
       results.classList.add("hidden");
@@ -445,38 +444,25 @@ document.addEventListener("DOMContentLoaded", () => {
         results.classList.remove("hidden");
 
         if (!resp.ok) {
-          // Hard error from server
           results.classList.add("error");
           results.innerHTML = `<h4>Import Failed</h4><p>${data.error || "Unknown error"}</p>`;
         } else {
-          // Determine tone: all good, partial, or all failed
           const tone = data.errors > 0 || data.skipped > 0 ? "partial" : "success";
           results.classList.add(tone);
 
           let html = `
             <h4>${tone === "success" ? "Import Complete" : "Import Finished with Notices"}</h4>
             <div class="import-stat-row">
-              <div class="import-stat">
-                <span class="import-stat-num">${data.imported}</span>
-                <span>imported</span>
-              </div>
-              <div class="import-stat">
-                <span class="import-stat-num">${data.skipped}</span>
-                <span>skipped (duplicates)</span>
-              </div>
-              <div class="import-stat">
-                <span class="import-stat-num">${data.errors}</span>
-                <span>errors</span>
-              </div>
+              <div class="import-stat"><span class="import-stat-num">${data.imported}</span><span>imported</span></div>
+              <div class="import-stat"><span class="import-stat-num">${data.skipped}</span><span>skipped</span></div>
+              <div class="import-stat"><span class="import-stat-num">${data.errors}</span><span>errors</span></div>
             </div>`;
 
           if (data.skipped_names && data.skipped_names.length) {
-            html += `<p><strong>Skipped (already exist):</strong></p>
-              <ul>${data.skipped_names.map(n => `<li>${n}</li>`).join("")}</ul>`;
+            html += `<p><strong>Skipped:</strong></p><ul>${data.skipped_names.map(n => `<li>${n}</li>`).join("")}</ul>`;
           }
           if (data.error_details && data.error_details.length) {
-            html += `<p style="margin-top:10px"><strong>Errors:</strong></p>
-              <ul>${data.error_details.map(e => `<li>${e}</li>`).join("")}</ul>`;
+            html += `<p style="margin-top:10px"><strong>Errors:</strong></p><ul>${data.error_details.map(e => `<li>${e}</li>`).join("")}</ul>`;
           }
           if (data.imported > 0) {
             html += `<p style="margin-top:12px"><a href="/" style="font-weight:700">→ View imported businesses on the home page</a></p>`;
@@ -494,34 +480,24 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // ── Auto-growing textareas ───────────────────────────────────────
-  // Any textarea[data-autogrow] expands to fit its content as the user types
-  // (and wraps), so long entries never hide behind a scrollbar.
+  // ── Auto-growing Input Area Resizer Component ──────────────────────────
   document.querySelectorAll("textarea[data-autogrow]").forEach((textarea) => {
     const grow = () => {
       textarea.style.height = "auto";
       textarea.style.height = `${textarea.scrollHeight}px`;
     };
     textarea.addEventListener("input", grow);
-    // Defer once so the initial measurement uses the rendered layout.
     window.requestAnimationFrame(grow);
   });
 
-  // ── Character-count trackers ─────────────────────────────────────
-  // Pairs a field[data-char-count] with a [data-char-current] span in the same
-  // .form-group, surfacing how close the user is to the maxlength limit.
-  document
-    .querySelectorAll("[data-char-count]")
-    .forEach((field) => {
-      const counter = field
-        .closest(".form-group")
-        ?.querySelector("[data-char-current]");
-      if (!counter) return;
-      const update = () => {
-        counter.textContent = field.value.length;
-      };
-      field.addEventListener("input", update);
-      update();
-    });
-
+  // ── Character Limit Tracking Component ─────────────────────────────────
+  document.querySelectorAll("[data-char-count]").forEach((field) => {
+    const counter = field.closest(".form-group")?.querySelector("[data-char-current]");
+    if (!counter) return;
+    const update = () => {
+      counter.textContent = field.value.length;
+    };
+    field.addEventListener("input", update);
+    update();
+  });
 });
