@@ -1417,7 +1417,7 @@ main {
   flex-shrink: 0;
   border-radius: 10px;
   position: relative;
-  background: var(--navy);
+  background: #fff;
   overflow: hidden;
 }
 .biz-card-img img {
@@ -1551,6 +1551,7 @@ main {
   overflow: hidden;
   flex-shrink: 0;
   align-self: stretch;
+  background: #fff;
 }
 .detail-logo img {
   width: 100%;
@@ -2164,7 +2165,7 @@ main {
   height: 44px;
   border-radius: 8px;
   overflow: hidden;
-  background: var(--navy);
+  background: #fff;
   display: flex;
   align-items: center;
   justify-content: center;

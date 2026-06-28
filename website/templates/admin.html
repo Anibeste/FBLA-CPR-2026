@@ -612,7 +612,7 @@
     });
 
     confirmBtn.addEventListener("click", () => {
-      cropper.getCroppedCanvas({ width: 800, height: 800 }).toBlob((blob) => {
+      cropper.getCroppedCanvas({ width: 800, height: 800, fillColor: '#fff' }).toBlob((blob) => {
         const dt = new DataTransfer();
         dt.items.add(new File([blob], originalName.replace(/\.[^.]+$/, ".jpg"), { type: "image/jpeg" }));
         activeInput.files = dt.files;
