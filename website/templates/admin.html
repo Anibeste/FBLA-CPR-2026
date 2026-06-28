@@ -433,6 +433,15 @@
         "reviewer_first_name": "Sam",        <span class="schema-comment">// required only for a new reviewer</span>
         "reviewer_last_name":  "Carter"      <span class="schema-comment">// required only for a new reviewer</span>
       }
+    ],
+    "deals": [                               <span class="schema-comment">// optional; promotions for this business</span>
+      {
+        "title":       "Summer Special",     <span class="schema-comment">// required; max 200 chars</span>
+        "description": "20% off all items",  <span class="schema-comment">// required; max 500 chars</span>
+        "code":        "SUMMER20",           <span class="schema-comment">// optional; promo code</span>
+        "starts_at":   "2026-06-01",         <span class="schema-comment">// optional; YYYY-MM-DD</span>
+        "expires_at":  "2026-08-31"          <span class="schema-comment">// optional; YYYY-MM-DD</span>
+      }
     ]
   }
 ]</code></pre>

@@ -458,6 +458,12 @@ document.addEventListener("DOMContentLoaded", () => {
               <div class="import-stat"><span class="import-stat-num">${data.errors}</span><span>errors</span></div>
             </div>`;
 
+          if (data.reviews_imported > 0 || data.reviews_skipped > 0) {
+            html += `<p style="margin-top:8px"><strong>Reviews:</strong> ${data.reviews_imported ?? 0} imported, ${data.reviews_skipped ?? 0} skipped</p>`;
+          }
+          if (data.deals_imported > 0 || data.deals_skipped > 0) {
+            html += `<p style="margin-top:4px"><strong>Deals:</strong> ${data.deals_imported ?? 0} imported, ${data.deals_skipped ?? 0} skipped</p>`;
+          }
           if (data.skipped_names && data.skipped_names.length) {
             html += `<p><strong>Skipped:</strong></p><ul>${data.skipped_names.map(n => `<li>${n}</li>`).join("")}</ul>`;
           }

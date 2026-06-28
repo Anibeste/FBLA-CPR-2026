@@ -231,7 +231,7 @@ def import_businesses():
         already exists is skipped and reported.
       - Returns a JSON summary:
         { imported, skipped, errors, skipped_names, error_details,
-          reviews_imported, reviews_skipped }
+          reviews_imported, reviews_skipped, deals_imported, deals_skipped }
     """
     if not current_user.is_admin:
         return jsonify({"error": "Admins only."}), 403
@@ -295,6 +295,8 @@ def import_businesses():
     errors = 0
     reviews_imported = 0
     reviews_skipped = 0
+    deals_imported = 0
+    deals_skipped = 0
     skipped_names = []
     error_details = []
 
@@ -447,16 +449,20 @@ def import_businesses():
         if isinstance(seed_deals, list):
             for deal in seed_deals:
                 if not isinstance(deal, dict):
+                    deals_skipped += 1
                     continue
                 title = (deal.get("title") or "").strip()
                 if not title:
+                    deals_skipped += 1
                     error_details.append(f"{name}: deal missing 'title', skipped.")
                     continue
                 description = (deal.get("description") or "").strip()
                 if not description:
+                    deals_skipped += 1
                     error_details.append(f"{name}: deal missing 'description', skipped.")
                     continue
                 if len(description) > 500:
+                    deals_skipped += 1
                     error_details.append(f"{name}: deal description too long, skipped.")
                     continue
                 code = (deal.get("code") or "").strip() or None
@@ -465,9 +471,9 @@ def import_businesses():
                 starts_str = (deal.get("starts_at") or "").strip()
                 if starts_str:
                     try:
-                        from datetime import date as date_type
                         starts = datetime.strptime(starts_str, "%Y-%m-%d").date()
                     except ValueError:
+                        deals_skipped += 1
                         error_details.append(f"{name}: deal '{title}' has invalid starts_at, skipped.")
                         continue
 
@@ -477,10 +483,12 @@ def import_businesses():
                     try:
                         expires = datetime.strptime(expires_str, "%Y-%m-%d").date()
                     except ValueError:
+                        deals_skipped += 1
                         error_details.append(f"{name}: deal '{title}' has invalid expires_at, skipped.")
                         continue
 
                 if starts and expires and starts > expires:
+                    deals_skipped += 1
                     error_details.append(f"{name}: deal '{title}' starts_at is after expires_at, skipped.")
                     continue
 
@@ -492,6 +500,8 @@ def import_businesses():
                     starts_at=starts,
                     expires_at=expires,
                 ))
+                db.session.flush()
+                deals_imported += 1
         
         existing_names.add(name.lower())  # prevent intra-batch dupes
         imported += 1
@@ -511,5 +521,7 @@ def import_businesses():
             "error_details": error_details,
             "reviews_imported": reviews_imported,
             "reviews_skipped": reviews_skipped,
+            "deals_imported": deals_imported,
+            "deals_skipped": deals_skipped,
         }
     )
