@@ -2,6 +2,7 @@
 
 import json
 from math import ceil
+from datetime import datetime
 
 from flask import (
     render_template,
@@ -14,7 +15,7 @@ from flask import (
 from flask_login import login_required, current_user
 
 from .. import db
-from ..models import Business, Review, User
+from ..models import Business, Deal, Review, User
 from .helpers import views, CATEGORIES
 
 
@@ -441,6 +442,57 @@ def import_businesses():
                 db.session.flush()  # so the dup-check sees it within the batch
                 reviews_imported += 1
 
+        # ── Seed deals if provided ──
+        seed_deals = rec.get("deals") or []
+        if isinstance(seed_deals, list):
+            for deal in seed_deals:
+                if not isinstance(deal, dict):
+                    continue
+                title = (deal.get("title") or "").strip()
+                if not title:
+                    error_details.append(f"{name}: deal missing 'title', skipped.")
+                    continue
+                description = (deal.get("description") or "").strip()
+                if not description:
+                    error_details.append(f"{name}: deal missing 'description', skipped.")
+                    continue
+                if len(description) > 500:
+                    error_details.append(f"{name}: deal description too long, skipped.")
+                    continue
+                code = (deal.get("code") or "").strip() or None
+
+                starts = None
+                starts_str = (deal.get("starts_at") or "").strip()
+                if starts_str:
+                    try:
+                        from datetime import date as date_type
+                        starts = datetime.strptime(starts_str, "%Y-%m-%d").date()
+                    except ValueError:
+                        error_details.append(f"{name}: deal '{title}' has invalid starts_at, skipped.")
+                        continue
+
+                expires = None
+                expires_str = (deal.get("expires_at") or "").strip()
+                if expires_str:
+                    try:
+                        expires = datetime.strptime(expires_str, "%Y-%m-%d").date()
+                    except ValueError:
+                        error_details.append(f"{name}: deal '{title}' has invalid expires_at, skipped.")
+                        continue
+
+                if starts and expires and starts > expires:
+                    error_details.append(f"{name}: deal '{title}' starts_at is after expires_at, skipped.")
+                    continue
+
+                db.session.add(Deal(
+                    business_id=biz.id,
+                    title=title,
+                    description=description,
+                    code=code,
+                    starts_at=starts,
+                    expires_at=expires,
+                ))
+        
         existing_names.add(name.lower())  # prevent intra-batch dupes
         imported += 1
 
