@@ -1290,6 +1290,59 @@ main {
   gap: 8px;
   margin-left: auto;
 }
+.export-dropdown {
+  position: relative;
+}
+.export-dropdown-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  line-height: inherit;
+  font-family: inherit;
+}
+.export-chevron {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.2s ease;
+}
+.export-dropdown.open .export-chevron {
+  transform: rotate(180deg);
+}
+.export-dropdown-menu {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  background: var(--navy);
+  border: 1.5px solid var(--navy-mid);
+  border-radius: 8px;
+  overflow: hidden;
+  min-width: 140px;
+  z-index: 100;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+}
+.export-dropdown.open .export-dropdown-menu {
+  display: block;
+}
+.export-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  color: var(--amber);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.export-dropdown-item:hover {
+  background: var(--navy-mid);
+  color: var(--amber-lt);
+  text-decoration: none;
+}
 .listings-header h2 {
   font-size: 1.5rem;
 }
