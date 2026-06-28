@@ -173,7 +173,7 @@ def filter_businesses(q, category, min_rating, max_rating, sort):
 
     # Filter by category if specified
     if category:
-        query = query.filter_by(category=category)
+        query = query.filter(Business.category == category)
 
     businesses = query.all()
 
