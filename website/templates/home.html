@@ -496,6 +496,18 @@
     });
   });
 
+  // ── Export Dropdown Toggle ────────────────────────────────────────
+  document.querySelectorAll('.export-dropdown').forEach(function (dropdown) {
+    var toggle = dropdown.querySelector('.export-dropdown-toggle');
+    toggle.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var opening = !dropdown.classList.contains('open');
+      closeAll(dropdown);
+      dropdown.classList.toggle('open', opening);
+      toggle.setAttribute('aria-expanded', opening);
+    });
+  });
+
   document.addEventListener('click', function () { closeAll(); });
 })();
 </script>
