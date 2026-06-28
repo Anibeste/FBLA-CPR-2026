@@ -400,6 +400,80 @@
     {% endif %}
   </section>
 
+  <!-- ── Manage Business Images ── -->
+  <section
+    class="admin-section"
+    id="manage-businesses"
+    data-admin-pagination
+    data-admin-page-size="{{ all_businesses_page_size }}"
+    data-admin-total-items="{{ all_businesses_total }}"
+  >
+    <h2><i data-lucide="image" class="icon" aria-hidden="true"></i> Manage Business Images</h2>
+    {% if all_businesses %}
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Logo</th>
+            <th>Business</th>
+            <th>Category</th>
+            <th>Status</th>
+            <th>Upload Logo</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for biz in all_businesses %}
+          <tr
+            data-admin-pagination-item
+            {% if loop.index0 >= all_businesses_page_size %}hidden{% endif %}
+          >
+            <td>
+              {% if biz.logo_url %}
+              <img src="{{ url_for('views.uploaded_file', filename=biz.logo_url) }}" alt="{{ biz.name }}" class="admin-logo" style="width:48px;height:48px;object-fit:cover;border-radius:6px;" />
+              {% else %}
+              <div class="admin-logo-placeholder" style="width:48px;height:48px;"><i data-lucide="store" class="icon" aria-hidden="true"></i></div>
+              {% endif %}
+            </td>
+            <td><a href="{{ url_for('views.business_detail', biz_id=biz.id) }}" target="_blank" class="admin-biz-link">{{ biz.name }}</a></td>
+            <td><span class="category-badge">{{ biz.category }}</span></td>
+            <td><span class="status-dot {% if biz.status == 'approved' %}active{% else %}inactive{% endif %}">{{ biz.status }}</span></td>
+            <td>
+              <form action="{{ url_for('views.admin_set_logo', biz_id=biz.id) }}" method="POST" enctype="multipart/form-data" style="display:flex;gap:8px;align-items:center;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="file" name="logo" accept="image/*" required style="font-size:0.8rem;">
+                <button type="submit" class="btn-approve-small">Upload</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state small">
+      <p><i data-lucide="store" class="icon" aria-hidden="true"></i> No businesses found.</p>
+    </div>
+    {% endif %}
+    {% if all_businesses_total_pages > 1 %}
+    <div class="pagination-bar">
+      <span class="pagination-info">
+        Showing <span data-admin-pagination-info>{{ 1 if all_businesses_total else 0 }}-{{ all_businesses_first_count }}</span> of {{ all_businesses_total }}
+      </span>
+      <div class="pagination-links" aria-label="Business image pages" data-admin-pagination-controls>
+        <button type="button" class="pagination-page" data-admin-pagination-prev>Previous</button>
+        {% for page_num in all_businesses_page_numbers %}
+        <button
+          type="button"
+          class="pagination-page {% if page_num == 1 %}active{% endif %}"
+          data-admin-pagination-page="{{ page_num }}"
+        >{{ page_num }}</button>
+        {% endfor %}
+        <button type="button" class="pagination-page" data-admin-pagination-next>Next</button>
+      </div>
+    </div>
+    {% endif %}
+  </section>
+
   <!-- ── Bulk Business Import ── -->
   <!-- Bulk Business Import Section: Allows system administrators to scale batch entries via JSON formatting -->
   <section class="admin-section">

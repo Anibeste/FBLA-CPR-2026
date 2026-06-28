@@ -11,12 +11,13 @@ from flask import (
     url_for,
     flash,
     jsonify,
+    abort,
 )
 from flask_login import login_required, current_user
 
 from .. import db
 from ..models import Business, Deal, Review, User
-from .helpers import views, CATEGORIES
+from .helpers import views, CATEGORIES, save_upload
 
 
 @views.route("/admin")
@@ -36,14 +37,17 @@ def admin():
     pending_biz = Business.query.filter_by(status="pending").all()
     all_users = User.query.order_by(User.joined_at.desc()).all()
     flagged_reviews = Review.query.order_by(Review.created_at.desc()).all()
+    all_businesses = Business.query.order_by(Business.name).all()
 
     pending_page_size = 6
     users_page_size = 10
     reviews_page_size = 10
+    businesses_page_size = 10
 
     pending_total = len(pending_biz)
     users_total = len(all_users)
     reviews_total = len(flagged_reviews)
+    businesses_total = len(all_businesses)
 
     pending_total_pages = (
         max(1, ceil(pending_total / pending_page_size)) if pending_total else 1
@@ -54,9 +58,13 @@ def admin():
     reviews_total_pages = (
         max(1, ceil(reviews_total / reviews_page_size)) if reviews_total else 1
     )
+    businesses_total_pages = (
+        max(1, ceil(businesses_total / businesses_page_size)) if businesses_total else 1
+    )
     pending_first_count = min(pending_page_size, pending_total) if pending_total else 0
     users_first_count = min(users_page_size, users_total) if users_total else 0
     reviews_first_count = min(reviews_page_size, reviews_total) if reviews_total else 0
+    businesses_first_count = min(businesses_page_size, businesses_total) if businesses_total else 0
 
     return render_template(
         "admin.html",
@@ -64,21 +72,27 @@ def admin():
         pending_biz=pending_biz,
         all_users=all_users,
         flagged_reviews=flagged_reviews,
+        all_businesses=all_businesses,
         pending_biz_total=pending_total,
         all_users_total=users_total,
         flagged_reviews_total=reviews_total,
+        all_businesses_total=businesses_total,
         pending_biz_page_size=pending_page_size,
         all_users_page_size=users_page_size,
         flagged_reviews_page_size=reviews_page_size,
+        all_businesses_page_size=businesses_page_size,
         pending_biz_first_count=pending_first_count,
         all_users_first_count=users_first_count,
         flagged_reviews_first_count=reviews_first_count,
+        all_businesses_first_count=businesses_first_count,
         pending_biz_total_pages=pending_total_pages,
         all_users_total_pages=users_total_pages,
         flagged_reviews_total_pages=reviews_total_pages,
+        all_businesses_total_pages=businesses_total_pages,
         pending_biz_page_numbers=list(range(1, pending_total_pages + 1)),
         all_users_page_numbers=list(range(1, users_total_pages + 1)),
         flagged_reviews_page_numbers=list(range(1, reviews_total_pages + 1)),
+        all_businesses_page_numbers=list(range(1, businesses_total_pages + 1)),
     )
 
 
@@ -525,3 +539,20 @@ def import_businesses():
             "deals_skipped": deals_skipped,
         }
     )
+
+
+@views.route("/admin/set_logo/<int:biz_id>", methods=["POST"])
+@login_required
+def admin_set_logo(biz_id):
+    if not current_user.is_admin:
+        abort(403)
+    biz = Business.query.get_or_404(biz_id)
+    logo = request.files.get("logo")
+    if logo and logo.filename:
+        try:
+            biz.logo_url = save_upload(logo)
+            db.session.commit()
+            flash(f"Logo updated for {biz.name}.", category="success")
+        except ValueError:
+            flash("Invalid file type. Use PNG, JPG, JPEG, GIF, or WEBP.", category="error")
+    return redirect(url_for("views.admin") + "#manage-businesses")
