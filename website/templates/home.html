@@ -262,9 +262,22 @@
     <!-- File Exporter Data Routers[cite: 8] -->
     <div class="export-controls">
       <a href="{{ url_for('views.report', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost btn-ghost-amber"><i data-lucide="bar-chart-2" class="icon" aria-hidden="true"></i> View Report</a>
-      <a href="{{ url_for('views.export', format='json', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost btn-ghost-amber"><i data-lucide="download" class="icon" aria-hidden="true"></i> Export JSON</a>
-      <a href="{{ url_for('views.export', format='csv', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost btn-ghost-amber"><i data-lucide="download" class="icon" aria-hidden="true"></i> Export CSV</a>
-      <a href="{{ url_for('views.export', format='xlsx', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="btn-ghost btn-ghost-amber"><i data-lucide="download" class="icon" aria-hidden="true"></i> Export Excel</a>
+      <div class="export-dropdown">
+        <button class="btn-ghost btn-ghost-amber export-dropdown-toggle" aria-haspopup="true" aria-expanded="false">
+          <i data-lucide="download" class="icon" aria-hidden="true"></i> Export <i data-lucide="chevron-down" class="icon export-chevron" aria-hidden="true"></i>
+        </button>
+        <div class="export-dropdown-menu" role="menu">
+          <a href="{{ url_for('views.export', format='json', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="export-dropdown-item" role="menuitem">
+            <i data-lucide="braces" class="icon" aria-hidden="true"></i> JSON
+          </a>
+          <a href="{{ url_for('views.export', format='csv', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="export-dropdown-item" role="menuitem">
+            <i data-lucide="table-2" class="icon" aria-hidden="true"></i> CSV
+          </a>
+          <a href="{{ url_for('views.export', format='xlsx', q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}" class="export-dropdown-item" role="menuitem">
+            <i data-lucide="file-spreadsheet" class="icon" aria-hidden="true"></i> Excel
+          </a>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -409,10 +422,10 @@
 (function () {
   // Global visibility management tool parsing configuration elements to toggle accessibility classes[cite: 8]
   function closeAll(except) {
-    document.querySelectorAll('.filter-select.open, .rating-slider-wrap.open').forEach(function (d) {
+    document.querySelectorAll('.filter-select.open, .rating-slider-wrap.open, .export-dropdown.open').forEach(function (d) {
       if (d !== except) {
         d.classList.remove('open');
-        var t = d.querySelector('.filter-select-trigger');
+        var t = d.querySelector('.filter-select-trigger, .export-dropdown-toggle');
         if (t) t.setAttribute('aria-expanded', 'false');
       }
     });
