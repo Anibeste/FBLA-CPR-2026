@@ -312,8 +312,11 @@
               <span class="category-badge">{{ biz.category }}</span>
             </div>
             <div class="stars-row">
-              {% set avg = biz.avg_rating %} {% for i in range(1, 6) %}
-              <span class="star {% if i <= avg %}star-filled{% elif i - 0.5 <= avg %}star-half{% endif %}">★</span>
+              {% set avg = biz.avg_rating %}
+              {% set avg_r = ((avg * 4) | round | int) / 4 %}
+              {% for i in range(1, 6) %}
+                {% set f = [[avg_r - (i - 1), 0] | max, 1] | min %}
+                <span class="star-wrap" style="--star-fill: {{ (f * 100) | int }}%"><span class="star-bg">★</span><span class="star-fg">★</span></span>
               {% endfor %}
               <span class="rating-text">{{ avg }} ({{ biz.review_count }})</span>
             </div>

@@ -768,17 +768,27 @@ main {
   align-items: center;
   gap: 2px;
 }
-.star {
+.star-wrap {
+  position: relative;
+  display: inline-flex;
+  font-size: 1.3rem;
+}
+.star-bg {
   color: var(--gray-200);
-  font-size: 1.1rem;
 }
-.star-filled {
+.star-fg {
+  position: absolute;
+  left: 0;
+  top: 0;
   color: var(--amber);
+  overflow: hidden;
+  width: var(--star-fill, 0%);
+  white-space: nowrap;
 }
-.stars-row.big .star {
+.stars-row.big .star-wrap {
   font-size: 1.5rem;
 }
-.stars-row.small .star {
+.stars-row.small .star-wrap {
   font-size: 0.9rem;
 }
 .rating-text {

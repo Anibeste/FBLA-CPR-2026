@@ -189,7 +189,8 @@
                   <!-- Static loop assembling up to 5 individual star characters based on assigned rating index[cite: 10] -->
                   <div class="stars-row small">
                     {% for i in range(1, 6) %}
-                      <span class="star {% if i <= review.rating %}star-filled{% endif %}">★</span>
+                      {% set f = [[review.rating - (i - 1), 0] | max, 1] | min %}
+                      <span class="star-wrap" style="--star-fill: {{ (f * 100) | int }}%"><span class="star-bg">★</span><span class="star-fg">★</span></span>
                     {% endfor %}
                   </div>
                   <span class="review-date">{{ review.created_at.strftime('%b %d, %Y') }}</span>
@@ -234,8 +235,10 @@
                     <span class="muted">{{ biz.category }}</span>
                   </div>
                   <div class="stars-row small">
+                    {% set avg_r = ((biz.avg_rating * 4) | round | int) / 4 %}
                     {% for i in range(1, 6) %}
-                      <span class="star {% if i <= biz.avg_rating %}star-filled{% endif %}">★</span>
+                      {% set f = [[avg_r - (i - 1), 0] | max, 1] | min %}
+                      <span class="star-wrap" style="--star-fill: {{ (f * 100) | int }}%"><span class="star-bg">★</span><span class="star-fg">★</span></span>
                     {% endfor %}
                   </div>
                 </a>
@@ -258,7 +261,8 @@
                   </a>
                   <div class="stars-row small">
                     {% for i in range(1, 6) %}
-                      <span class="star {% if i <= review.rating %}star-filled{% endif %}">★</span>
+                      {% set f = [[review.rating - (i - 1), 0] | max, 1] | min %}
+                      <span class="star-wrap" style="--star-fill: {{ (f * 100) | int }}%"><span class="star-bg">★</span><span class="star-fg">★</span></span>
                     {% endfor %}
                   </div>
                   <span class="review-date">{{ review.created_at.strftime('%b %d, %Y') }}</span>
