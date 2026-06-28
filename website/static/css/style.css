@@ -66,7 +66,7 @@ button {
 
 html {
   scroll-behavior: smooth;
-  scrollbar-width: thin;
+  scrollbar-width: auto;
   scrollbar-color: var(--amber) transparent;
   background: var(--navy);
 }
