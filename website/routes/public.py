@@ -61,7 +61,7 @@ def home():
     elif saved == "false" and current_user.is_authenticated:
         businesses = [b for b in businesses if b.id not in fav_ids]
 
-    pagination = paginate_items(businesses, page, per_page=9)
+    pagination = paginate_items(businesses, page, per_page=12)
     businesses = pagination["items"]
 
     return render_template(

@@ -1544,11 +1544,13 @@ main {
   flex-wrap: wrap;
 }
 .detail-logo {
-  width: 100px;
-  height: 100px;
+  aspect-ratio: 1;
+  max-width: 245px;
+  max-height: 2450px;
   border-radius: 12px;
   overflow: hidden;
   flex-shrink: 0;
+  align-self: stretch;
 }
 .detail-logo img {
   width: 100%;
