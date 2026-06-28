@@ -1,22 +1,27 @@
+{# Inherit global layout from the base template #}
 {% extends "base.html" %}
 
+{# Set unique page title for browser tab #}
 {% block title %}404 — Page Not Found | BizBoost{% endblock %}
 
 {% block head %}
 <style>
+  /* Full screen centered flex container for error layout */
   .error-page {
-    min-height: calc(100vh - 140px);
+    min-height: calc(100vh - 140px); /* Accounts for header/footer offset */
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 4rem 1.5rem;
   }
 
+  /* Centered and bounded structural container */
   .error-page__inner {
     text-align: center;
     max-width: 520px;
   }
 
+  /* Fluid typography hero display for 404 */
   .error-page__code {
     font-family: "Syne", sans-serif;
     font-size: clamp(6rem, 20vw, 10rem);
@@ -27,6 +32,7 @@
     margin-bottom: 0.25rem;
   }
 
+  /* Decorative vector icon properties */
   .error-page__icon {
     width: 3rem;
     height: 3rem;
@@ -35,6 +41,7 @@
     color: var(--amber);
   }
 
+  /* Main error section heading */
   .error-page__heading {
     font-family: "Syne", sans-serif;
     font-size: 1.75rem;
@@ -43,6 +50,7 @@
     margin-bottom: 0.75rem;
   }
 
+  /* Supporting body text copy */
   .error-page__body {
     color: var(--gray-600);
     font-size: 1.0625rem;
@@ -50,6 +58,7 @@
     margin-bottom: 2.5rem;
   }
 
+  /* Flex wrap container for navigation buttons */
   .error-page__actions {
     display: flex;
     gap: 0.75rem;
@@ -57,6 +66,7 @@
     flex-wrap: wrap;
   }
 
+  /* Filled primary utility CTA link */
   .btn-primary {
     display: inline-flex;
     align-items: center;
@@ -72,11 +82,13 @@
     transition: background var(--transition), transform var(--transition);
   }
 
+  /* Interactive lift-and-tint states */
   .btn-primary:hover {
     background: var(--amber-dk);
     transform: translateY(-1px);
   }
 
+  /* Bordered secondary action link */
   .btn-outline {
     display: inline-flex;
     align-items: center;
@@ -93,6 +105,7 @@
     transition: border-color var(--transition), transform var(--transition);
   }
 
+  /* Interactive boundary highlight states */
   .btn-outline:hover {
     border-color: var(--amber);
     transform: translateY(-1px);
@@ -101,19 +114,30 @@
 {% endblock %}
 
 {% block content %}
+<!-- Structural container for 404 layout content -->
 <section class="error-page">
   <div class="error-page__inner">
+    <!-- Main hero status code display -->
     <div class="error-page__code">404</div>
+    
+    <!-- Decorative Lucide vector interface node -->
     <i data-lucide="zap" class="icon error-page__icon" aria-hidden="true"></i>
+    
+    <!-- User-facing status documentation headings -->
     <h1 class="error-page__heading">This page went off the grid</h1>
     <p class="error-page__body">
       The page you're looking for doesn't exist or may have moved.
       Let's get you back to discovering local businesses.
     </p>
+    
+    <!-- Recovery navigation link structures -->
     <div class="error-page__actions">
+      <!-- Dynamic route link targeting home dashboard views -->
       <a href="{{ url_for('views.home') }}" class="btn-primary">
         ← Back to Discover
       </a>
+      
+      <!-- Conditional compilation block: only renders for unauthenticated users -->
       {% if not user.is_authenticated %}
       <a href="{{ url_for('auth.sign_up') }}" class="btn-outline">
         Join BizBoost Free

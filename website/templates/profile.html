@@ -1,19 +1,30 @@
+{# Inherit global base layout structure and shared components #}
 {% extends "base.html" %}
+{# Set the dynamic browser tab title for the user dashboard #}
 {% block title %}My Profile — BizBoost{% endblock %}
 
 {% block content %}
 <div class="profile-page">
 
-  <!-- ── Header ── -->
+  <!-- ── Core Profile Identity Header Block ── -->
   <div class="profile-header">
+    <!-- Generate circular avatar using first letter of first and last name -->
     <div class="profile-avatar">
       {{ user.first_name[0] }}{{ user.last_name[0] }}
     </div>
     <div class="profile-info">
       <h1>{{ user.first_name }} {{ user.last_name }}</h1>
+      
+      <!-- Account classification badge toggling between business and customer iconography -->
       <span class="account-type-badge {{ user.account_type }}">
-        {% if user.account_type == 'business' %}<i data-lucide="store" class="icon" aria-hidden="true"></i> Business{% else %}<i data-lucide="user" class="icon" aria-hidden="true"></i> Customer{% endif %}
+        {% if user.account_type == 'business' %}
+          <i data-lucide="store" class="icon" aria-hidden="true"></i> Business
+        {% else %}
+          <i data-lucide="user" class="icon" aria-hidden="true"></i> Customer
+        {% endif %}
       </span>
+      
+      <!-- Conditional rendering badge for verified system profiles[cite: 10] -->
       {% if user.is_verified %}
         <span class="verified-badge"><i data-lucide="check-circle" class="icon" aria-hidden="true"></i> Verified</span>
       {% endif %}
@@ -21,13 +32,15 @@
     </div>
   </div>
 
-  <!-- ══════════ BUSINESS OWNER VIEW ══════════ -->
+  <!-- ═════════════════════════════════════════ -->
+  <!-- ══ SECTION 1: BUSINESS OWNER DASHBOARD ══ -->
+  <!-- ═════════════════════════════════════════ -->
   {% if user.account_type == 'business' %}
     {% if user.business %}
       {% set biz = user.business %}
       <div class="profile-body">
 
-        <!-- Business status banner -->
+        <!-- Moderation and Publication Status Banner Interface[cite: 10] -->
         {% if biz.status == 'pending' %}
           <div class="status-banner pending">
             <i data-lucide="clock" class="icon" aria-hidden="true"></i> Your business listing is <strong>pending admin review</strong>. It will appear publicly once approved.
@@ -37,6 +50,7 @@
             <div class="status-banner-body">
               <span><i data-lucide="x-circle" class="icon" aria-hidden="true"></i> Your business listing was <strong>not approved</strong>. Update your listing and resubmit it for review.</span>
               <div class="status-banner-actions">
+                <!-- Inline form submission handling listing validation reapples[cite: 10] -->
                 <form action="{{ url_for('views.resubmit_business') }}" method="POST" style="display:inline">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button type="submit" class="btn-primary">Resubmit for Review</button>
@@ -51,8 +65,10 @@
           </div>
         {% endif %}
 
+        <!-- Two-Column Layout Grid: Listing Properties & Analytics Analytics[cite: 10] -->
         <div class="profile-two-col">
-          <!-- Listing Info -->
+          
+          <!-- Metadata Table Card Displaying Core Business Details[cite: 10] -->
           <section class="card">
             <div class="card-header-row">
               <h2><i data-lucide="clipboard-list" class="icon" aria-hidden="true"></i> Your Listing</h2>
@@ -69,7 +85,7 @@
             </table>
           </section>
 
-          <!-- Stats -->
+          <!-- Metric Aggregation Grid Tracking Total Saves, Reviews, and Ratings[cite: 10] -->
           <section class="card stats-card">
             <h2><i data-lucide="bar-chart-2" class="icon" aria-hidden="true"></i> Stats</h2>
             <div class="stat-grid">
@@ -93,9 +109,11 @@
           </section>
         </div>
 
-        <!-- Manage Deals -->
+        <!-- Promotional Codes and Marketing Offer Management Unit[cite: 10] -->
         <section class="card" id="manage-deals">
           <h2><i data-lucide="tag" class="icon" aria-hidden="true"></i> Manage Deals</h2>
+          
+          <!-- Coupon Generation Entry Form[cite: 10] -->
           <form action="{{ url_for('views.add_deal') }}" method="POST" class="deal-form">
             <div class="deal-form-grid">
               <div class="form-group">
@@ -117,6 +135,7 @@
             </div>
             <div class="form-group">
               <label for="deal-description">Short Description *</label>
+              <!-- Text area equipped with automatic height growth and interactive character tracking[cite: 10] -->
               <textarea id="deal-description" name="description" rows="2" maxlength="500" required
                 placeholder="e.g. Enjoy 20% off any lunch combo, every weekday from 11am to 2pm."
                 data-autogrow data-char-count></textarea>
@@ -124,6 +143,8 @@
             </div>
             <button type="submit" class="btn-primary">+ Add Deal</button>
           </form>
+          
+          <!-- Active Offers Output Target Pipeline[cite: 10] -->
           {% if biz.deals %}
             <div class="deal-tiles">
               {% for deal in biz.deals %}
@@ -140,6 +161,7 @@
                     <span><i data-lucide="calendar-x" class="icon" aria-hidden="true"></i> Expires: {{ deal.expires_at.strftime('%b %d, %Y') if deal.expires_at else 'No expiry' }}</span>
                     {% if deal.code %}<span><i data-lucide="tag" class="icon" aria-hidden="true"></i> Code: <code>{{ deal.code }}</code></span>{% endif %}
                   </div>
+                  <!-- Secure processing pipeline routing request to delete target deal using custom client side confirmation modals[cite: 10] -->
                   <form action="{{ url_for('views.delete_deal', deal_id=deal.id) }}" method="POST"
                     class="deal-tile-actions"
                     data-confirm
@@ -156,7 +178,7 @@
           {% endif %}
         </section>
 
-        <!-- Reviews received -->
+        <!-- Customer Feedback Feed Organized Chronologically (Newest First)[cite: 10] -->
         <section class="card">
           <h2><i data-lucide="message-circle" class="icon" aria-hidden="true"></i> Reviews Received</h2>
           {% if biz.reviews %}
@@ -164,6 +186,7 @@
               <div class="review-item">
                 <div class="review-header">
                   <strong>{{ review.author.first_name }}</strong>
+                  <!-- Static loop assembling up to 5 individual star characters based on assigned rating index[cite: 10] -->
                   <div class="stars-row small">
                     {% for i in range(1, 6) %}
                       <span class="star {% if i <= review.rating %}star-filled{% endif %}">★</span>
@@ -181,15 +204,18 @@
 
       </div>
     {% else %}
+      <!-- Missing Business Object Fallback State[cite: 10] -->
       <p>No business listing found. Contact support.</p>
     {% endif %}
 
-  <!-- ══════════ CUSTOMER VIEW ══════════ -->
+  <!-- ═════════════════════════════════════════ -->
+  <!-- ══ SECTION 2: END-USER CUSTOMER VIEW   ══ -->
+  <!-- ═════════════════════════════════════════ -->
   {% else %}
     <div class="profile-body">
       <div class="profile-two-col">
 
-        <!-- Saved Businesses -->
+        <!-- Bookmark Feed Compiling User Favorited Businesses[cite: 10] -->
         <section class="card">
           <h2><i data-lucide="heart" class="icon icon-heart-filled" aria-hidden="true"></i> Saved Businesses</h2>
           {% if favorites %}
@@ -220,7 +246,7 @@
           {% endif %}
         </section>
 
-        <!-- My Reviews -->
+        <!-- User Outbound History Feed Tracking Authored Reviews[cite: 10] -->
         <section class="card">
           <h2><i data-lucide="star" class="icon" aria-hidden="true"></i> My Reviews</h2>
           {% if user.reviews %}
@@ -238,6 +264,8 @@
                   <span class="review-date">{{ review.created_at.strftime('%b %d, %Y') }}</span>
                 </div>
                 {% if review.body %}<p>{{ review.body }}</p>{% endif %}
+                
+                <!-- Review Removal Pipeline Protected by Destructive Action Modals[cite: 10] -->
                 <form
                   action="{{ url_for('views.delete_review', review_id=review.id) }}"
                   method="POST"
