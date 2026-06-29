@@ -1545,12 +1545,11 @@ main {
 }
 .detail-logo {
   aspect-ratio: 1;
-  max-width: 245px;
-  max-height: 2450px;
+  width: 245px;
+  height: 245px;
   border-radius: 12px;
   overflow: hidden;
   flex-shrink: 0;
-  align-self: stretch;
   background: #fff;
 }
 .detail-logo img {

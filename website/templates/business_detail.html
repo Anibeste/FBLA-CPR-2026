@@ -17,7 +17,18 @@
           alt="{{ biz.name }} logo"
         />
         {% else %}
-        <div class="detail-logo-placeholder"><i data-lucide="store" class="icon" aria-hidden="true"></i></div>
+        {% set category_icons = {
+          "Food & Drink":    "utensils",
+          "Retail":          "shopping-bag",
+          "Services":        "wrench",
+          "Health & Beauty": "heart-pulse",
+          "Entertainment":   "ticket",
+          "Education":       "graduation-cap",
+          "Home & Garden":   "house",
+          "Other":           "store"
+        } %}
+        {% set cat_icon = category_icons.get(biz.category, "store") %}
+        <div class="detail-logo-placeholder"><i data-lucide="{{ cat_icon }}" class="icon" aria-hidden="true"></i></div>
         {% endif %}
       </div>
       <div class="detail-hero-info">
