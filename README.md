@@ -1,6 +1,6 @@
 # ⚡ BizBoost — Byte-Sized Business Boost
 
-Website: [https://cpr.wiz7.dev](https://cpr.wiz7.dev)
+Website: [https://cpr.wiz7.dev](https://cpr.wiz7.dev), [https://bizboost.wiz7.dev](https://bizboost.wiz7.dev)
 
 Discover, review, and support local businesses in your community.
 
