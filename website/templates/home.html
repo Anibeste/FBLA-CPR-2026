@@ -366,7 +366,7 @@
       {% if business_has_prev %}
       <a
         class="pagination-page"
-        data-preserve-scroll
+        data-scroll-to-listings
         href="{{ url_for('views.home', page=business_page - 1, q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}"
       >
         Previous
@@ -381,7 +381,7 @@
       {% else %}
       <a
         class="pagination-page"
-        data-preserve-scroll
+        data-scroll-to-listings
         href="{{ url_for('views.home', page=page_num, q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}"
       >
         {{ page_num }}
@@ -392,7 +392,7 @@
       {% if business_has_next %}
       <a
         class="pagination-page"
-        data-preserve-scroll
+        data-scroll-to-listings
         href="{{ url_for('views.home', page=business_page + 1, q=q, category=category, sort=sort, rating_min=rating_min, rating_max=rating_max, saved=saved) }}"
       >
         Next

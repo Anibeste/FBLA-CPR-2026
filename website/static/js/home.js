@@ -198,6 +198,16 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // Scroll to listings top when paginating, mirroring search form behavior[cite: 14]
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest?.("a[data-scroll-to-listings]")) return;
+    try {
+      sessionStorage.setItem(searchScrollKey, "1");
+    } catch {
+      // Fallback safely if transient sessions are inaccessible[cite: 14]
+    }
+  });
+
   // Evaluate initial structural sizing layout routines[cite: 14]
   syncState();
 
